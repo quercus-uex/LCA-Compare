@@ -34,5 +34,9 @@
   "sidebar.tutorialSidebar.category.LCA Capture.link.generated-index.description": {
     "message": "Documentação sobre o LCA Capture e os seus endpoints de medições de sensores para ACV.",
     "description": "The generated-index page description for category 'LCA Capture' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Manual de uso": {
+    "message": "Manual de utilização",
+    "description": "The label for category 'Manual de uso' in sidebar 'tutorialSidebar'"
   }
 }

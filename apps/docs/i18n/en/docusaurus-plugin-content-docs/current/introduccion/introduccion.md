@@ -9,9 +9,9 @@ The platform calculates, visualizes, and compares the **Life Cycle Assessment (L
 
 ## Services
 
-### LCA Capture
+### DTAgro LCA API
 
-**LCA Capture** is the platform that records the agronomic data of crops. Its API provides the data from the sensors associated with LCA calculation (**flowmeter**, **fertilizer**, and **tractor**), with JWT authentication and date range filters.
+**DTAgro LCA API** is the API of the DTAgro platform (`monitoriza.dtagro.es`) that provides the data from the sensors associated with LCA calculation (**flowmeter**, **fertilizer**, and **tractor**), with JWT authentication and date range filters.
 
 ### LCA Bridge
 

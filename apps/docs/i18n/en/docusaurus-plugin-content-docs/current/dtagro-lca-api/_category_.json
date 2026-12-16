@@ -1,0 +1,8 @@
+{
+  "label": "DTAgro LCA API",
+  "position": 2,
+  "link": {
+    "type": "generated-index",
+    "description": "Documentation for DTAgro LCA API and its sensor measurement endpoints for LCA."
+  }
+}

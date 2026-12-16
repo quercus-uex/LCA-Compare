@@ -10,10 +10,10 @@ servicios independientes.
 
 ## Servicios
 
-### LCA Capture
+### DTAgro LCA API
 
-**LCA Capture** es la plataforma que registra los datos agronómicos de los cultivos. Su API ofrece los datos de los
-sensores asociados al cálculo de ACV (**caudalímetro**, **fertilizante** y **tractor**), con autenticación JWT y filtros
+**DTAgro LCA API** es la API de la plataforma DTAgro (`monitoriza.dtagro.es`) que ofrece los datos de los sensores
+asociados al cálculo de ACV (**caudalímetro**, **fertilizante** y **tractor**), con autenticación JWT y filtros
 por rango de fechas.
 
 ### LCA Bridge

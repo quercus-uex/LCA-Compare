@@ -35,15 +35,15 @@ type Service = {
 const services: Service[] = [
   {
     key: 'capture',
-    name: 'LCA Capture',
+    name: 'DTAgro LCA API',
     description: (
       <Translate id="homepage.capture.description">
         API de los datos de sensores (caudalímetro, fertilizante y tractor) que se usan en el cálculo de ACV.
       </Translate>
     ),
     links: [
-      {to: '/docs/lca-capture/introduccion', label: <Translate id="homepage.link.introduction">Introducción</Translate>},
-      {to: '/docs/lca-capture/autenticacion', label: <Translate id="homepage.link.authentication">Autenticación</Translate>},
+      {to: '/docs/dtagro-lca-api/introduccion', label: <Translate id="homepage.link.introduction">Introducción</Translate>},
+      {to: '/docs/dtagro-lca-api/autenticacion', label: <Translate id="homepage.link.authentication">Autenticación</Translate>},
     ],
   },
   {
@@ -84,11 +84,11 @@ function Hero() {
           <Translate id="homepage.eyebrow">Análisis de Ciclo de Vida de cultivos</Translate>
         </p>
         <Heading as="h1" className={styles.title}>
-          <Translate id="homepage.title">Documentación de LCA Capture, LCA Bridge y LCA-Compare</Translate>
+          <Translate id="homepage.title">Documentación de DTAgro LCA API, LCA Bridge y LCA-Compare</Translate>
         </Heading>
         <p className={styles.subtitle}>
           <Translate id="homepage.subtitle">
-            Guías de desarrollo, despliegue y uso para LCA Capture, LCA Bridge y LCA-Compare.
+            Guías de desarrollo, despliegue y uso para DTAgro LCA API, LCA Bridge y LCA-Compare.
           </Translate>
         </p>
         <div className={styles.actions}>
@@ -139,11 +139,11 @@ export default function Home(): ReactNode {
     <Layout
       title={translate({
         id: 'homepage.title',
-        message: 'Documentación de LCA Capture, LCA Bridge y LCA-Compare',
+        message: 'Documentación de DTAgro LCA API, LCA Bridge y LCA-Compare',
       })}
       description={translate({
         id: 'homepage.description',
-        message: 'Documentación técnica y funcional de LCA Capture, LCA Bridge y LCA-Compare.',
+        message: 'Documentación técnica y funcional de DTAgro LCA API, LCA Bridge y LCA-Compare.',
       })}>
       <main>
         <Hero />

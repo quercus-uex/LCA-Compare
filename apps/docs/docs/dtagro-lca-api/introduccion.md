@@ -3,10 +3,10 @@ sidebar_label: 'Introducción'
 sidebar_position: 1
 ---
 
-# API de mediciones de sensores (ACV)
+# DTAgro LCA API
 
-Esta API permite obtener los datos registrados por distintos sensores (**caudalímetro**, **fertilizante** y
-**tractor**). Todos los endpoints requieren un token JWT (ver [Autenticación](./autenticacion.mdx)).
+**DTAgro LCA API** es la API de mediciones de sensores para ACV de la plataforma DTAgro. Permite obtener los datos
+registrados por distintos sensores (**caudalímetro**, **fertilizante** y **tractor**). Todos los endpoints requieren un token JWT (ver [Autenticación](./autenticacion.mdx)).
 
 ## Dirección URL base
 

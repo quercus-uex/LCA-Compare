@@ -9,9 +9,9 @@ A plataforma calcula, visualiza e compara a **Avaliação do Ciclo de Vida (ACV)
 
 ## Serviços
 
-### LCA Capture
+### DTAgro LCA API
 
-**LCA Capture** é a plataforma que regista os dados agronómicos das culturas. A sua API disponibiliza os dados dos sensores associados ao cálculo de ACV (**caudalímetro**, **fertilizante** e **trator**), com autenticação JWT e filtros por intervalo de datas.
+**DTAgro LCA API** é a API da plataforma DTAgro (`monitoriza.dtagro.es`) que disponibiliza os dados dos sensores associados ao cálculo de ACV (**caudalímetro**, **fertilizante** e **trator**), com autenticação JWT e filtros por intervalo de datas.
 
 ### LCA Bridge
 

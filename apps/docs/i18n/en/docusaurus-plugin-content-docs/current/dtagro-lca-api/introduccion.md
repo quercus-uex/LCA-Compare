@@ -3,9 +3,9 @@ sidebar_label: 'Introduction'
 sidebar_position: 1
 ---
 
-# Sensor measurements API (LCA)
+# DTAgro LCA API
 
-This API provides access to the data recorded by different sensors (**flowmeter**, **fertilizer**, and **tractor**). All endpoints require a JWT token (see [Authentication](./autenticacion.mdx)).
+**DTAgro LCA API** is the DTAgro platform's sensor measurements API for LCA. It provides access to the data recorded by different sensors (**flowmeter**, **fertilizer**, and **tractor**). All endpoints require a JWT token (see [Authentication](./autenticacion.mdx)).
 
 ## Base URL
 

@@ -5,7 +5,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
 const config: Config = {
-  title: 'LCA Capture / LCA Bridge / LCA-Compare',
+  title: 'DTAgro LCA API / LCA Bridge / LCA-Compare',
   tagline: '',
   favicon: '/img/icon.svg',
 
@@ -119,7 +119,7 @@ const config: Config = {
         alt: 'Interreg España–Portugal, cofinanciado por la Unión Europea. TID4AGRO',
         src: '/img/tid4agro-banner.png',
       },
-      copyright: `Documentación de LCA Capture, LCA Bridge y LCA-Compare.`,
+      copyright: `Documentación de DTAgro LCA API, LCA Bridge y LCA-Compare.`,
     },
     prism: {
       theme: prismThemes.vsLight,

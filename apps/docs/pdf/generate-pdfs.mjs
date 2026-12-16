@@ -11,7 +11,7 @@ const docsRoot = path.resolve(scriptDir, '..');
 const repoRoot = path.resolve(docsRoot, '..', '..');
 const buildRoot = path.join(docsRoot, 'build');
 const outputRoot = scriptDir;
-const tempRoot = path.join(tmpdir(), 'lca-capture-bridge-compare-doc-pdf');
+const tempRoot = path.join(tmpdir(), 'dtagro-lca-api-bridge-compare-doc-pdf');
 
 for (const envPath of [path.join(repoRoot, '.env'), path.join(docsRoot, '.env')]) {
   if (!existsSync(envPath)) continue;
@@ -31,12 +31,12 @@ for (const envPath of [path.join(repoRoot, '.env'), path.join(docsRoot, '.env')]
 
 const docs = [
   {category: 'intro', route: 'introduccion', id: 'introduccion'},
-  {category: 'lcaCapture', route: 'lca-capture/introduccion', id: 'lca-capture-introduccion'},
-  {category: 'lcaCapture', route: 'lca-capture/autenticacion', id: 'lca-capture-autenticacion'},
-  {category: 'lcaCapture', route: 'lca-capture/caudalimetro', id: 'lca-capture-caudalimetro'},
-  {category: 'lcaCapture', route: 'lca-capture/fertilizante', id: 'lca-capture-fertilizante'},
-  {category: 'lcaCapture', route: 'lca-capture/tractor-parcela', id: 'lca-capture-tractor-parcela'},
-  {category: 'lcaCapture', route: 'lca-capture/tractor-sector', id: 'lca-capture-tractor-sector'},
+  {category: 'dtagroLcaApi', route: 'dtagro-lca-api/introduccion', id: 'dtagro-lca-api-introduccion'},
+  {category: 'dtagroLcaApi', route: 'dtagro-lca-api/autenticacion', id: 'dtagro-lca-api-autenticacion'},
+  {category: 'dtagroLcaApi', route: 'dtagro-lca-api/caudalimetro', id: 'dtagro-lca-api-caudalimetro'},
+  {category: 'dtagroLcaApi', route: 'dtagro-lca-api/fertilizante', id: 'dtagro-lca-api-fertilizante'},
+  {category: 'dtagroLcaApi', route: 'dtagro-lca-api/tractor-parcela', id: 'dtagro-lca-api-tractor-parcela'},
+  {category: 'dtagroLcaApi', route: 'dtagro-lca-api/tractor-sector', id: 'dtagro-lca-api-tractor-sector'},
   {category: 'bridge', route: 'openlca-bridge/introduccion', id: 'bridge-introduccion'},
   {category: 'bridge', route: 'openlca-bridge/despliegue', id: 'bridge-despliegue'},
   {category: 'bridge', route: 'openlca-bridge/uso', id: 'bridge-uso'},
@@ -55,32 +55,32 @@ const locales = {
   es: {
     htmlLang: 'es-ES',
     buildPrefix: '',
-    output: 'documentacion-lca-capture-lca-bridge-lca-compare-es.pdf',
-    title: 'LCA Capture / LCA Bridge / LCA-Compare',
+    output: 'documentacion-dtagro-lca-api-lca-bridge-lca-compare-es.pdf',
+    title: 'DTAgro LCA API / LCA Bridge / LCA-Compare',
     subtitle: 'Documentación técnica de los servicios',
     scope: 'API de sensores, arquitectura, despliegue, uso, desarrollo y modelo operativo',
     toc: 'Índice',
-    categories: {lcaCapture: 'LCA Capture', intro: 'Introducción', bridge: 'LCA Bridge', compare: 'LCA-Compare'},
+    categories: {dtagroLcaApi: 'DTAgro LCA API', intro: 'Introducción', bridge: 'LCA Bridge', compare: 'LCA-Compare'},
   },
   en: {
     htmlLang: 'en-US',
     buildPrefix: 'en',
-    output: 'documentation-lca-capture-lca-bridge-lca-compare-en.pdf',
-    title: 'LCA Capture / LCA Bridge / LCA-Compare',
+    output: 'documentation-dtagro-lca-api-lca-bridge-lca-compare-en.pdf',
+    title: 'DTAgro LCA API / LCA Bridge / LCA-Compare',
     subtitle: 'Technical service documentation',
     scope: 'Sensor API, architecture, deployment, usage, development, and operational model',
     toc: 'Table of Contents',
-    categories: {lcaCapture: 'LCA Capture', intro: 'Introduction', bridge: 'LCA Bridge', compare: 'LCA-Compare'},
+    categories: {dtagroLcaApi: 'DTAgro LCA API', intro: 'Introduction', bridge: 'LCA Bridge', compare: 'LCA-Compare'},
   },
   pt: {
     htmlLang: 'pt-PT',
     buildPrefix: 'pt',
-    output: 'documentacao-lca-capture-lca-bridge-lca-compare-pt.pdf',
-    title: 'LCA Capture / LCA Bridge / LCA-Compare',
+    output: 'documentacao-dtagro-lca-api-lca-bridge-lca-compare-pt.pdf',
+    title: 'DTAgro LCA API / LCA Bridge / LCA-Compare',
     subtitle: 'Documentação técnica dos serviços',
     scope: 'API de sensores, arquitetura, implantação, utilização, desenvolvimento e modelo operacional',
     toc: 'Índice',
-    categories: {lcaCapture: 'LCA Capture', intro: 'Introdução', bridge: 'LCA Bridge', compare: 'LCA-Compare'},
+    categories: {dtagroLcaApi: 'DTAgro LCA API', intro: 'Introdução', bridge: 'LCA Bridge', compare: 'LCA-Compare'},
   },
 };
 
@@ -112,8 +112,8 @@ function buildRedactedSecrets() {
   }
 
   return {
-    'lca-capture-auth-credentials': `clientId: ${clientId}\nclientSecret: ${clientSecret}`,
-    'lca-capture-auth-request': `POST https://monitoriza.dtagro.es/api/acv/auth\nContent-Type: application/json\n\n{\n  "clientId": "${clientId}",\n  "clientSecret": "${clientSecret}"\n}`,
+    'dtagro-lca-api-auth-credentials': `clientId: ${clientId}\nclientSecret: ${clientSecret}`,
+    'dtagro-lca-api-auth-request': `POST https://monitoriza.dtagro.es/api/acv/auth\nContent-Type: application/json\n\n{\n  "clientId": "${clientId}",\n  "clientSecret": "${clientSecret}"\n}`,
   };
 }
 

@@ -106,7 +106,7 @@ The local backend reads its variables from `.env` (see `.env.example`):
 | `MAILER_HOST` / `MAILER_PORT` | SMTP server and port (default `587`); leave `MAILER_HOST` empty to use Gmail |
 | `DEFAULT_IMPACT_METHOD_UUID` | UUID of the default impact method (EF 3.1) |
 | `PORT` | Backend port; use `8000` in development for the Vite proxy (`3000` is the Nest and container default) |
-| `LCA_CAPTURE_CLIENT_ID` / `LCA_CAPTURE_CLIENT_SECRET` | LCA Capture credentials (only needed to regenerate the documentation PDFs) |
+| `LCA_CAPTURE_CLIENT_ID` / `LCA_CAPTURE_CLIENT_SECRET` | DTAgro LCA API credentials (only needed to regenerate the documentation PDFs) |
 
 ### Production
 The deployment reads its variables from the `.env` next to `compose.yaml` (see `deploy/.env.example`). `DATABASE_URL` is

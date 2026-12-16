@@ -27,13 +27,13 @@
     "message": "Documentation for the LCA comparison visualizer.",
     "description": "The generated-index page description for category 'LCA-Compare' in sidebar 'tutorialSidebar'"
   },
-  "sidebar.tutorialSidebar.category.LCA Capture": {
-    "message": "LCA Capture",
-    "description": "The label for category 'LCA Capture' in sidebar 'tutorialSidebar'"
+  "sidebar.tutorialSidebar.category.DTAgro LCA API": {
+    "message": "DTAgro LCA API",
+    "description": "The label for category 'DTAgro LCA API' in sidebar 'tutorialSidebar'"
   },
-  "sidebar.tutorialSidebar.category.LCA Capture.link.generated-index.description": {
-    "message": "Documentation for LCA Capture and its sensor measurement endpoints for LCA.",
-    "description": "The generated-index page description for category 'LCA Capture' in sidebar 'tutorialSidebar'"
+  "sidebar.tutorialSidebar.category.DTAgro LCA API.link.generated-index.description": {
+    "message": "Documentation for DTAgro LCA API and its sensor measurement endpoints for LCA.",
+    "description": "The generated-index page description for category 'DTAgro LCA API' in sidebar 'tutorialSidebar'"
   },
   "sidebar.tutorialSidebar.category.Manual de uso": {
     "message": "User manual",

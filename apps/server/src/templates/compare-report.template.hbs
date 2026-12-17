@@ -189,11 +189,9 @@
     </main>
 
     <div class="flex flex-col gap-8 mt-8">
-      {{> impactTable title=labels.impactTotal rows=comparison.impacto_total}}
-      {{> impactTable title=labels.impactPesticides rows=comparison.impacto_pesticidas}}
-      {{> impactTable title=labels.impactFertilizers rows=comparison.impacto_fertilizantes}}
-      {{> impactTable title=labels.impactIrrigationSystem rows=comparison.impacto_sistema_riego}}
-      {{> impactTable title=labels.impactCropManagement rows=comparison.impacto_manejo_cultivo}}
+      {{#each impactTables}}
+        {{> impactTable title=title rows=rows}}
+      {{/each}}
     </div>
   </body>
 </html>

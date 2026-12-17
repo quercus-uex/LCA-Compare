@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { UsuarioModule } from './usuario/usuario.module';
 import { ConfigModule } from '@nestjs/config';
 import { CaptureModule } from './capture/capture.module';
+import { IngestaModule } from './ingesta/ingesta.module';
 import { AuthModule } from './auth/auth.module';
 import { ResultadoImpactoModule } from './resultadoimpacto/resultado-impacto.module';
 import { CompareModule } from './compare/compare.module';
@@ -19,6 +20,7 @@ import { OrganizacionModule } from './organizacion/organizacion.module';
     }),
     UsuarioModule,
     CaptureModule,
+    IngestaModule,
     AuthModule,
     ResultadoImpactoModule,
     CompareModule,

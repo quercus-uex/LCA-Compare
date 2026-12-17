@@ -1,4 +1,4 @@
-import type { ResultadoImpactoDto } from 'common/api';
+import type { ImpactoEtapasDto, VersionDatosImpacto } from 'common/etapas';
 import { createContext, useContext, useMemo } from 'react';
 import { apiFetch } from '../common/api.ts';
 import type { Cultivo } from './parcela.hook.tsx';
@@ -10,7 +10,11 @@ type MetodoImpacto = {
 
 export type ResultadoImpacto = {
   id: string;
-  datos: ResultadoImpactoDto;
+  /** Tal como se guardó (v1 o v2): solo para exportarlo; para leerlo, `impactoEtapas` */
+  datos: object;
+  versionDatos: VersionDatosImpacto;
+  /** Forma común de `datos` (etapas + total) que da el servidor */
+  impactoEtapas: ImpactoEtapasDto;
   impacto: MetodoImpacto;
   cultivo: Cultivo;
 }

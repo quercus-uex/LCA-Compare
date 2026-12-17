@@ -15,6 +15,7 @@ import { CompareQueryItemDto } from './dto/compare-query.dto';
 import { CompareQueryBuilder } from './compare-query.builder';
 import { ResultadoImpactoDto } from '../resultadoimpacto/dto/resultado-impacto.dto';
 import type { CompareReportLanguage } from 'common/compare';
+import { leerImpacto } from 'common/etapas';
 import type { OrganizacionAccesoService } from '../organizacion/organizacion-acceso.service';
 
 jest.mock('playwright', () => {
@@ -294,7 +295,7 @@ describe('CompareService', () => {
       expect(trace.scope).toBe('full');
       expect(trace.generatedAt).toEqual(expect.any(String));
       expect(trace.reference!.count).toBe(2);
-      expect(trace.reference!.mean.impacto_total).toEqual([
+      expect(trace.reference!.mean.total).toEqual([
         { category: 'GWP', amount: 10, unit: 'kg CO2 eq' },
         { category: 'AP', amount: 5, unit: 'mol H+ eq' },
       ]);
@@ -321,7 +322,7 @@ describe('CompareService', () => {
         tipoCultivo: 'trigo',
       });
       expect(parcelaService.findMany).not.toHaveBeenCalled();
-      expect(trace.comparison!.impacto_total[0]).toMatchObject({
+      expect(trace.comparison!.total[0]).toMatchObject({
         category: 'GWP',
         refAmount: 10,
         tarAmount: 20,
@@ -494,7 +495,7 @@ describe('CompareService', () => {
       ]);
 
       // AP is not dropped because the first result lacks it, nor halved
-      expect(result!.impacto_total).toEqual([
+      expect(result!.total).toEqual([
         { category: 'GWP', amount: 20, unit: 'kg CO2 eq' },
         { category: 'AP', amount: 6, unit: 'mol H+ eq' },
       ]);
@@ -521,7 +522,7 @@ describe('CompareService', () => {
         makeResultadoImpacto(r2Impact),
       ]);
 
-      expect(result!.impacto_total).toEqual([
+      expect(result!.total).toEqual([
         { category: 'Particulate matter', amount: 2, unit: 'disease inc.' },
       ]);
     });
@@ -543,7 +544,7 @@ describe('CompareService', () => {
       ]);
 
       // GWP averages only the finite value; AP has none, so it is dropped
-      expect(result!.impacto_total).toEqual([
+      expect(result!.total).toEqual([
         { category: 'GWP', amount: 30, unit: 'kg CO2 eq' },
       ]);
     });
@@ -563,7 +564,7 @@ describe('CompareService', () => {
         AND: [{ cultivo: { tipo: 'trigo' } }],
       });
       expect(resultadoImpactoService.findMany).not.toHaveBeenCalled();
-      expect(result).toEqual(impactDto);
+      expect(result).toEqual(leerImpacto(impactDto));
     });
 
     it('returns undefined without querying when no filters are provided', async () => {
@@ -580,10 +581,10 @@ describe('CompareService', () => {
         impacto_total: [{ category: 'GWP', amount: 100, unit: 'kg CO2 eq' }],
       });
 
-      const result = service.compareResults(refImpact);
+      const result = service.compareResults(leerImpacto(refImpact)!);
 
       // Strict: tarAmount and diff must be absent, not just undefined
-      expect(result.impacto_total).toStrictEqual([
+      expect(result.total).toStrictEqual([
         { category: 'GWP', unit: 'kg CO2 eq', refAmount: 100 },
       ]);
     });
@@ -596,9 +597,12 @@ describe('CompareService', () => {
         impacto_total: [{ category: 'GWP', amount: 120, unit: 'kg CO2 eq' }],
       });
 
-      const result = service.compareResults(refImpact, tarImpact);
+      const result = service.compareResults(
+        leerImpacto(refImpact)!,
+        leerImpacto(tarImpact)!,
+      );
 
-      expect(result.impacto_total).toEqual([
+      expect(result.total).toEqual([
         {
           category: 'GWP',
           unit: 'kg CO2 eq',
@@ -624,21 +628,24 @@ describe('CompareService', () => {
         ],
       });
 
-      const result = service.compareResults(refImpact, tarImpact);
+      const result = service.compareResults(
+        leerImpacto(refImpact)!,
+        leerImpacto(tarImpact)!,
+      );
 
       // When the reference amount is zero the relative difference is undefined
       // and reported as null (rendered as n/a), while absolute means remain.
-      const gwp = result.impacto_total.find((i) => i.category === 'GWP')!;
+      const gwp = result.total.find((i) => i.category === 'GWP')!;
       expect(gwp.tarAmount).toBe(10);
       expect(gwp.diff).toBeNull();
 
       // A category missing from the target has no amount, not a 0
-      const ap = result.impacto_total.find((i) => i.category === 'AP')!;
+      const ap = result.total.find((i) => i.category === 'AP')!;
       expect(ap.tarAmount).toBeUndefined();
       expect(ap.diff).toBeNull();
 
       // A real zero in the target is a 100 % reduction
-      const eu = result.impacto_total.find((i) => i.category === 'EU')!;
+      const eu = result.total.find((i) => i.category === 'EU')!;
       expect(eu.tarAmount).toBe(0);
       expect(eu.diff).toBe(-100);
     });
@@ -651,9 +658,12 @@ describe('CompareService', () => {
         impacto_total: [{ category: 'GWP', amount: -2, unit: 'kg CO2 eq' }],
       });
 
-      const result = service.compareResults(refImpact, tarImpact);
+      const result = service.compareResults(
+        leerImpacto(refImpact)!,
+        leerImpacto(tarImpact)!,
+      );
 
-      expect(result.impacto_total[0].diff).toBe(50);
+      expect(result.total[0].diff).toBe(50);
     });
 
     it('matches categories spelled differently by openLCA', () => {
@@ -676,9 +686,12 @@ describe('CompareService', () => {
         ],
       });
 
-      const result = service.compareResults(refImpact, tarImpact);
+      const result = service.compareResults(
+        leerImpacto(refImpact)!,
+        leerImpacto(tarImpact)!,
+      );
 
-      expect(result.impacto_total[0]).toMatchObject({ tarAmount: 3, diff: 50 });
+      expect(result.total[0]).toMatchObject({ tarAmount: 3, diff: 50 });
     });
 
     it('uses the first target item when a category is repeated in the target', () => {
@@ -692,11 +705,153 @@ describe('CompareService', () => {
         ],
       });
 
-      const result = service.compareResults(refImpact, tarImpact);
+      const result = service.compareResults(
+        leerImpacto(refImpact)!,
+        leerImpacto(tarImpact)!,
+      );
 
-      expect(result.impacto_total[0]).toMatchObject({
+      expect(result.total[0]).toMatchObject({
         tarAmount: 120,
         diff: 20,
+      });
+    });
+  });
+
+  describe('free stages', () => {
+    const v2 = (
+      categorias: { clave: string; nombre: string; amount: number }[],
+      total = 10,
+    ) => ({
+      versionResultado: 2,
+      categorias: categorias.map(({ clave, nombre, amount }) => ({
+        clave,
+        nombre,
+        impactos: [{ category: 'GWP', amount, unit: 'kg CO2 eq' }],
+      })),
+      total: [{ category: 'GWP', amount: total, unit: 'kg CO2 eq' }],
+    });
+    const resultado = (datos: object) =>
+      makeResultadoImpacto(datos as unknown as ResultadoImpactoDto);
+
+    it('keeps the four v1 stages, in their display order, with the same means as before', () => {
+      const mean = service.getMeanOfResults([
+        resultado(makeImpactDto()),
+        resultado(makeImpactDto()),
+      ])!;
+
+      expect(mean.etapas.map((e) => [e.clave, e.nombre])).toEqual([
+        ['impacto_pesticidas', null],
+        ['impacto_fertilizantes', null],
+        ['impacto_sistema_riego', null],
+        ['impacto_manejo_cultivo', null],
+      ]);
+      expect(mean.etapas[0].impactos).toEqual(makeImpactItems());
+      expect(mean.total).toEqual(makeImpactItems());
+    });
+
+    it('averages each stage only over the results that have it (missing is not 0)', () => {
+      const mean = service.getMeanOfResults([
+        resultado(
+          v2([
+            { clave: 'fertilizacion', nombre: 'Fertilización', amount: 4 },
+            { clave: 'riego', nombre: 'Riego', amount: 6 },
+          ]),
+        ),
+        resultado(
+          v2([{ clave: 'fertilizacion', nombre: 'Fertilización', amount: 8 }]),
+        ),
+      ])!;
+
+      expect(mean.etapas).toEqual([
+        {
+          clave: 'fertilizacion',
+          nombre: 'Fertilización',
+          impactos: [{ category: 'GWP', amount: 6, unit: 'kg CO2 eq' }],
+        },
+        {
+          clave: 'riego',
+          nombre: 'Riego',
+          // Only the first result has it: 6, not (6 + 0) / 2
+          impactos: [{ category: 'GWP', amount: 6, unit: 'kg CO2 eq' }],
+        },
+      ]);
+    });
+
+    it('matches stages by key and leaves the side that lacks a stage without amount', () => {
+      const ref = leerImpacto(
+        v2([
+          { clave: 'fertilizacion', nombre: 'Fertilización', amount: 10 },
+          { clave: 'riego', nombre: 'Riego', amount: 4 },
+        ]),
+      )!;
+      const tar = leerImpacto(
+        v2([
+          { clave: 'cosecha', nombre: 'Cosecha', amount: 3 },
+          { clave: 'fertilizacion', nombre: 'Abonado', amount: 15 },
+        ]),
+      )!;
+
+      const result = service.compareResults(ref, tar);
+
+      expect(result.etapas).toEqual([
+        {
+          clave: 'fertilizacion',
+          nombre: 'Fertilización',
+          impactos: [
+            {
+              category: 'GWP',
+              unit: 'kg CO2 eq',
+              refAmount: 10,
+              tarAmount: 15,
+              diff: 50,
+            },
+          ],
+        },
+        {
+          clave: 'riego',
+          nombre: 'Riego',
+          impactos: [
+            {
+              category: 'GWP',
+              unit: 'kg CO2 eq',
+              refAmount: 4,
+              tarAmount: undefined,
+              diff: null,
+            },
+          ],
+        },
+        {
+          clave: 'cosecha',
+          nombre: 'Cosecha',
+          impactos: [
+            { category: 'GWP', unit: 'kg CO2 eq', tarAmount: 3, diff: null },
+          ],
+        },
+      ]);
+      expect(result.etapas[2].impactos[0]).not.toHaveProperty('refAmount');
+      expect(result.total[0]).toMatchObject({ refAmount: 10, tarAmount: 10 });
+    });
+
+    it('compares v1 and v2 results by their totals, without mixing their stages', () => {
+      const ref = service.getMeanOfResults([resultado(makeImpactDto())])!;
+      const tar = service.getMeanOfResults([
+        resultado(v2([{ clave: 'riego', nombre: 'Riego', amount: 2 }], 20)),
+      ])!;
+
+      const result = service.compareResults(ref, tar);
+
+      expect(result.etapas.map((e) => e.clave)).toEqual([
+        'impacto_pesticidas',
+        'impacto_fertilizantes',
+        'impacto_sistema_riego',
+        'impacto_manejo_cultivo',
+        'riego',
+      ]);
+      expect(result.total[0]).toMatchObject({
+        category: 'GWP',
+        refAmount: 10,
+        tarAmount: 20,
+        diff: 100,
       });
     });
   });
@@ -894,6 +1049,46 @@ describe('CompareService', () => {
       expect(html).not.toContain('Desde 2021');
       expect(html).toContain('Desde 2023 (según los datos)');
       expect(html).toContain('Hasta 2024 (según los datos)');
+    });
+
+    it('prints one table per stage: v1 stages with their translated title, free stages with their name', async () => {
+      aiService.generateFromTemplate.mockResolvedValue('');
+      paisService.findMany.mockResolvedValue([]);
+      provinciaService.findMany.mockResolvedValue([]);
+      poblacionService.findMany.mockResolvedValue([]);
+      const v2 = {
+        versionResultado: 2,
+        categorias: [
+          {
+            clave: 'poda',
+            nombre: 'Poda y triturado',
+            impactos: [{ category: 'GWP', amount: 1, unit: 'kg CO2 eq' }],
+          },
+        ],
+        total: [{ category: 'GWP', amount: 1, unit: 'kg CO2 eq' }],
+      } as unknown as ResultadoImpactoDto;
+
+      await service.generateReport(
+        refFilters,
+        [makeResultadoImpacto(makeImpactDto(), { id: 'ri-1' })],
+        tarFilters,
+        [makeResultadoImpacto(v2, { id: 'ri-2' })],
+      );
+
+      const html = playwrightMock.__mockPage.setContent.mock.calls[0][0];
+      const titles = [
+        ...html.matchAll(
+          /<h2 class="text-center font-bold uppercase text-gray-700">([^<]*)<\/h2>/g,
+        ),
+      ].map((m) => m[1]);
+      expect(titles).toEqual([
+        'IMPACTO TOTAL',
+        'IMPACTO DE PESTICIDAS',
+        'IMPACTO DE FERTILIZANTES',
+        'IMPACTO DEL SISTEMA DE RIEGO',
+        'IMPACTO DEL MANEJO DEL CULTIVO',
+        'Poda y triturado',
+      ]);
     });
 
     describe('when OpenRouter fails', () => {

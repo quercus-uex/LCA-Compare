@@ -1,15 +1,16 @@
+import type { CompareResultItemDto } from 'common/compare';
 import { useTranslation } from 'react-i18next';
-import type { ImpactKey } from '../common/constants.ts';
 import { formatImpactValue, formatPercent } from '../common/format.ts';
 import { hasTargetSet, translateEfCategory } from '../common/utils.ts';
 import type { CompareResult } from '../hooks/compare.hook.tsx';
 
-type Row = CompareResult[ImpactKey][number];
+type Row = CompareResultItemDto;
 
 // Más impacto que la referencia es desfavorable
 const diffClass = (diff: Row['diff']) => (diff == null ? '' : diff >= 0 ? 'text-danger' : 'text-favorable');
 const formatDiff = (diff: Row['diff']) => (diff != null ? formatPercent(diff, 2) : 'n/a');
-const formatTarget = (amount: Row['tarAmount']) => (amount != null ? formatImpactValue(amount, '0') : '—');
+// Una cifra que falta (la etapa o la categoría no está en ese conjunto) es «—», no 0
+const formatAmount = (amount: number | undefined) => (amount != null ? formatImpactValue(amount, '0') : '—');
 
 /**
  * Tabla de la comparativa. Depende del ancho de su contenedor, no de la pantalla
@@ -18,14 +19,14 @@ const formatTarget = (amount: Row['tarAmount']) => (amount != null ? formatImpac
  */
 export const ResultComparisonTable = ({
   result,
-  selectedImpact,
+  rows,
 }: {
   result: CompareResult;
-  selectedImpact: ImpactKey;
+  /** Filas del total o de una etapa */
+  rows: Row[];
 }) => {
   const { t } = useTranslation();
   const hasTarget = hasTargetSet(result);
-  const rows = result[selectedImpact];
 
   return (
     <div className="@container">
@@ -44,8 +45,8 @@ export const ResultComparisonTable = ({
             {rows.map((i) => (
               <tr key={i.category}>
                 <th scope="row">{translateEfCategory(i.category)}</th>
-                <td className="font-semibold tabular-nums">{formatImpactValue(i.refAmount, '0')}</td>
-                {hasTarget && <td className="font-semibold tabular-nums">{formatTarget(i.tarAmount)}</td>}
+                <td className="font-semibold tabular-nums">{formatAmount(i.refAmount)}</td>
+                {hasTarget && <td className="font-semibold tabular-nums">{formatAmount(i.tarAmount)}</td>}
                 <td className="font-semibold">{i.unit}</td>
                 {hasTarget && <td className={`font-semibold tabular-nums ${diffClass(i.diff)}`}>{formatDiff(i.diff)}</td>}
               </tr>
@@ -64,13 +65,13 @@ export const ResultComparisonTable = ({
             <dl className={`mt-1 grid gap-2 text-sm ${hasTarget ? 'grid-cols-3' : 'grid-cols-1'}`}>
               <div>
                 <dt className="text-xs text-muted">{t('compare.filters.reference')}</dt>
-                <dd className="font-semibold tabular-nums">{formatImpactValue(i.refAmount, '0')}</dd>
+                <dd className="font-semibold tabular-nums">{formatAmount(i.refAmount)}</dd>
               </div>
               {hasTarget && (
                 <>
                   <div>
                     <dt className="text-xs text-muted">{t('compare.filters.target')}</dt>
-                    <dd className="font-semibold tabular-nums">{formatTarget(i.tarAmount)}</dd>
+                    <dd className="font-semibold tabular-nums">{formatAmount(i.tarAmount)}</dd>
                   </div>
                   <div>
                     <dt className="text-xs text-muted">{t('common.fields.difference')}</dt>

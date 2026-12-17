@@ -6,6 +6,7 @@ import type {
   CompareTraceSetDto,
 } from 'common/compare';
 import { IMPACT_KEYS, type ImpactKey } from 'common/impact';
+import { leerImpacto } from 'common/etapas';
 import {
   buildCompareTraceCSV,
   hasCultivo,
@@ -117,13 +118,13 @@ function makeSet(
   return {
     filters: setFilters,
     count: results.length,
-    mean: makeDatos(),
+    mean: leerImpacto(makeDatos())!,
     results,
   };
 }
 
 describe('toTraceResult', () => {
-  it('maps the method, crop, location, owner and raw impact data', () => {
+  it('maps the method, crop, location, owner and impact data in the common shape', () => {
     const raw = makeRawResult({
       id: 'ri-9',
       tipo: 'cebada',
@@ -161,7 +162,37 @@ describe('toTraceResult', () => {
         },
       },
     });
-    expect(result.datos).toBe(raw.datos);
+    expect(result.versionDatos).toBe(1);
+    expect(result.impacto).toEqual(leerImpacto(raw.datos));
+  });
+
+  it('reads v2 results with their free stages', () => {
+    const raw = makeRawResult();
+    raw.datos = {
+      versionResultado: 2,
+      categorias: [
+        {
+          clave: 'riego',
+          nombre: 'Riego',
+          impactos: [{ category: 'GWP', amount: 1, unit: 'kg CO2 eq' }],
+        },
+      ],
+      total: [{ category: 'GWP', amount: 3, unit: 'kg CO2 eq' }],
+    };
+
+    const result = toTraceResult(raw as ResultadoImpactoTraceWithCultivo);
+
+    expect(result.versionDatos).toBe(2);
+    expect(result.impacto).toEqual({
+      etapas: [
+        {
+          clave: 'riego',
+          nombre: 'Riego',
+          impactos: [{ category: 'GWP', amount: 1, unit: 'kg CO2 eq' }],
+        },
+      ],
+      total: [{ category: 'GWP', amount: 3, unit: 'kg CO2 eq' }],
+    });
   });
 
   it('hasCultivo tells apart results without a crop', () => {
@@ -191,7 +222,7 @@ describe('buildCompareTraceCSV', () => {
       },
     });
     const trace: CompareTraceDto = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       generatedAt: '2026-01-01T00:00:00.000Z',
       scope: 'full',
       reference: makeSet([ref]),
@@ -251,7 +282,7 @@ describe('buildCompareTraceCSV', () => {
     result.cultivo.parcela.propietario.nombre = '=2+2';
     result.cultivo.parcela.propietario.email = 'a@b.c';
     const trace: CompareTraceDto = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       generatedAt: '2026-01-01T00:00:00.000Z',
       scope: 'reference',
       reference: makeSet([result]),
@@ -276,7 +307,7 @@ describe('buildCompareTraceCSV', () => {
     });
     result.cultivo.parcela.nombre = nombre;
     const trace: CompareTraceDto = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       generatedAt: '2026-01-01T00:00:00.000Z',
       scope: 'reference',
       reference: makeSet([result]),
@@ -300,7 +331,7 @@ describe('buildCompareTraceCSV', () => {
       },
     });
     const trace: CompareTraceDto = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       generatedAt: '2026-01-01T00:00:00.000Z',
       scope: 'reference',
       reference: makeSet([result]),
@@ -314,9 +345,69 @@ describe('buildCompareTraceCSV', () => {
     expect(cells[43]).toBe('10');
   });
 
+  it('keeps the v1 columns and adds one column per free stage, empty where a result lacks it', () => {
+    const v1 = makeTraceResult({
+      datos: {
+        impacto_total: [{ category: 'GWP', amount: 10, unit: 'kg CO2 eq' }],
+      },
+    });
+    const rawV2 = makeRawResult({ id: 'ri-2' });
+    rawV2.datos = {
+      versionResultado: 2,
+      categorias: [
+        {
+          clave: 'riego',
+          nombre: 'Riego',
+          impactos: [{ category: 'GWP', amount: 2, unit: 'kg CO2 eq' }],
+        },
+      ],
+      total: [{ category: 'GWP', amount: 7, unit: 'kg CO2 eq' }],
+    };
+    const v2 = toTraceResult(rawV2 as ResultadoImpactoTraceWithCultivo);
+    const trace: CompareTraceDto = {
+      schemaVersion: 2,
+      generatedAt: '2026-01-01T00:00:00.000Z',
+      scope: 'reference',
+      reference: makeSet([v1, v2]),
+    };
+
+    const lines = buildCompareTraceCSV(trace).slice(1).split('\r\n');
+
+    expect(lines[0].split(';').slice(38)).toEqual([
+      'categoria',
+      'impacto_fertilizantes',
+      'impacto_manejo_cultivo',
+      'impacto_pesticidas',
+      'impacto_sistema_riego',
+      'riego',
+      'impacto_total',
+      'unidad',
+    ]);
+    expect(lines[1].split(';').slice(38)).toEqual([
+      'GWP',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '10',
+      'kg CO2 eq',
+    ]);
+    expect(lines[2].split(';').slice(38)).toEqual([
+      'GWP',
+      '',
+      '',
+      '',
+      '',
+      '2',
+      '7',
+      'kg CO2 eq',
+    ]);
+  });
+
   it('omits sets that are not part of the export', () => {
     const trace: CompareTraceDto = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       generatedAt: '2026-01-01T00:00:00.000Z',
       scope: 'target',
       target: makeSet([makeTraceResult({ id: 'ri-2' })]),

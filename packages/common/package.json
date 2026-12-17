@@ -53,6 +53,16 @@
       "types": "./dist/organizacion.d.ts",
       "import": "./dist/organizacion.js",
       "default": "./dist/organizacion.js"
+    },
+    "./etapas": {
+      "types": "./dist/etapas.d.ts",
+      "import": "./dist/etapas.js",
+      "default": "./dist/etapas.js"
+    },
+    "./navegacion": {
+      "types": "./dist/navegacion.d.ts",
+      "import": "./dist/navegacion.js",
+      "default": "./dist/navegacion.js"
     }
   },
   "scripts": {

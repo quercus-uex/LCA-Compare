@@ -140,8 +140,8 @@ averaging. It does not include the geometry of the plot or other personal data.
 
 | Format | Content |
 |---|---|
-| **JSON** | Full structure with `reference`, `target` and `comparison` where applicable, plus the individual data. |
-| **CSV** | One row per result and impact category, with one column per stage (fertilizers, crop management, pesticides, irrigation system and total). It uses `;` as the separator. |
+| **JSON** | Full structure with `reference`, `target` and `comparison` where applicable, plus the individual data (`schemaVersion: 2`: each result carries its stages in `impacto` and the version of its data in `versionDatos`). |
+| **CSV** | One row per result and impact category, with one column per stage (fertilizers, crop management, pesticides, irrigation system and, after them, the stages of results from LCA-Capture) and one with the total; a stage a result does not have is left empty. It uses `;` as the separator. |
 
 :::info[The export is calculated when you download it]
 It normally matches the comparison you see on screen, but it is calculated again with the data and the consents in

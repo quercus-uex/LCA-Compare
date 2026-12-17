@@ -12,14 +12,6 @@ export const UBICACION_RANGE_MAX = 100000;
 
 import type { ImpactKey } from 'common/impact';
 
-/** Etapas del cultivo que suman el impacto total, en el orden en que se muestran */
-export const IMPACT_STAGE_KEYS = [
-  'impacto_pesticidas',
-  'impacto_fertilizantes',
-  'impacto_sistema_riego',
-  'impacto_manejo_cultivo',
-] as const satisfies readonly ImpactKey[];
-
 export const IMPACT_LABEL_KEYS: Readonly<Record<ImpactKey, string>> = {
   impacto_total: 'common.fields.total',
   impacto_pesticidas: 'common.fields.pesticides',

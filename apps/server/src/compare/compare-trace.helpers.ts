@@ -1,16 +1,20 @@
-import type { ResultadoImpactoDto } from 'common/api';
+import {
+  leerImpacto,
+  ordenarClavesParaExportar,
+  versionDatos,
+} from 'common/etapas';
 import type {
   CompareTraceDto,
   CompareTraceResultDto,
   CompareTraceSetDto,
 } from 'common/compare';
-import { IMPACT_KEYS, type ImpactKey } from 'common/impact';
 import { getCategoryKey } from './compare.helpers';
 import type { ResultadoImpactoTrace } from './compare.types';
 
 const CSV_SEPARATOR = ';';
 
-const CSV_HEADER = [
+/** Columnas fijas hasta `categoria`; detrás van las etapas, el total y la unidad */
+const CSV_HEADER_FIXED = [
   'version_esquema',
   'generado_en',
   'conjunto',
@@ -50,15 +54,13 @@ const CSV_HEADER = [
   'provincia',
   'pais',
   'categoria',
-  'impacto_fertilizantes',
-  'impacto_manejo_cultivo',
-  'impacto_pesticidas',
-  'impacto_sistema_riego',
-  'impacto_total',
-  'unidad',
 ];
 
-type StageValues = Partial<Record<ImpactKey, { amount: number; unit: string }>>;
+const CSV_TOTAL_COLUMN = 'impacto_total';
+
+/** Valor de cada etapa (por clave) y del total de una categoría */
+type StageValues = Map<string, { amount: number; unit: string }>;
+const TOTAL = Symbol('total');
 
 type CsvCell = string | number | null | undefined;
 
@@ -129,7 +131,8 @@ export function toTraceResult(
           : null,
       },
     },
-    datos: result.datos as unknown as ResultadoImpactoDto,
+    versionDatos: versionDatos(result.datos),
+    impacto: leerImpacto(result.datos) ?? { etapas: [], total: [] },
   };
 }
 
@@ -137,12 +140,26 @@ const filterNames = (items?: { nombre: string }[]) =>
   items?.map((item) => item.nombre).join(', ') ?? '';
 
 /**
- * CSV ancho: una fila por resultado y categoría, con una columna por etapa.
- * Los metadatos del conjunto se repiten en cada fila para que el fichero se
- * pueda leer y filtrar sin necesidad del JSON.
+ * CSV ancho: una fila por resultado y categoría, con una columna por etapa
+ * (todas las de los resultados exportados, casadas por clave: las cuatro del
+ * v1 con las columnas de siempre y detrás las demás) y el total. Una etapa que
+ * un resultado no tiene queda vacía. Los metadatos del conjunto se repiten en
+ * cada fila para que el fichero se pueda leer y filtrar sin necesidad del JSON.
  */
 export function buildCompareTraceCSV(trace: CompareTraceDto): string {
-  const rows: CsvCell[][] = [CSV_HEADER];
+  const sets = [trace.reference, trace.target].filter(
+    (set): set is CompareTraceSetDto => set !== undefined,
+  );
+  const stageKeys = ordenarClavesParaExportar([
+    ...new Set(
+      sets.flatMap((set) =>
+        set.results.flatMap((r) => r.impacto.etapas.map((e) => e.clave)),
+      ),
+    ),
+  ]);
+  const rows: CsvCell[][] = [
+    [...CSV_HEADER_FIXED, ...stageKeys, CSV_TOTAL_COLUMN, 'unidad'],
+  ];
 
   const appendSet = (name: 'reference' | 'target', set: CompareTraceSetDto) => {
     const { filters } = set;
@@ -151,26 +168,38 @@ export function buildCompareTraceCSV(trace: CompareTraceDto): string {
       // de forma distinta en cada etapa sigue siendo una sola fila
       const categories = new Map<
         string,
-        { category: string; values: StageValues }
+        {
+          category: string;
+          values: StageValues;
+          total?: { amount: number; unit: string };
+        }
       >();
-      for (const key of IMPACT_KEYS) {
-        for (const item of result.datos[key] ?? []) {
+      const sources: [string | typeof TOTAL, typeof result.impacto.total][] = [
+        ...result.impacto.etapas.map(
+          (e) => [e.clave, e.impactos] as [string, typeof e.impactos],
+        ),
+        [TOTAL, result.impacto.total],
+      ];
+      for (const [key, items] of sources) {
+        for (const item of items) {
           const categoryKey = getCategoryKey(item.category);
           let entry = categories.get(categoryKey);
           if (!entry) {
-            entry = { category: item.category, values: {} };
+            entry = { category: item.category, values: new Map() };
             categories.set(categoryKey, entry);
           }
-          entry.values[key] ??= { amount: item.amount, unit: item.unit };
+          const value = { amount: item.amount, unit: item.unit };
+          if (key === TOTAL) entry.total ??= value;
+          else if (!entry.values.has(key)) entry.values.set(key, value);
         }
       }
 
-      for (const { category, values } of [...categories.values()].sort((a, b) =>
-        a.category.localeCompare(b.category, 'es'),
+      for (const { category, values, total } of [...categories.values()].sort(
+        (a, b) => a.category.localeCompare(b.category, 'es'),
       )) {
         const units = [
           ...new Set(
-            Object.values(values)
+            [...values.values(), total]
               .map((item) => item?.unit)
               .filter((unit): unit is string => !!unit),
           ),
@@ -216,7 +245,8 @@ export function buildCompareTraceCSV(trace: CompareTraceDto): string {
           cultivo.parcela.poblacion?.provincia.nombre,
           cultivo.parcela.poblacion?.provincia.pais.nombre,
           category,
-          ...IMPACT_KEYS.map((key) => values[key]?.amount),
+          ...stageKeys.map((key) => values.get(key)?.amount),
+          total?.amount,
           units.join(' | '),
         ]);
       }

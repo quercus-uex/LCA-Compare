@@ -84,6 +84,16 @@ The larger the number after the `E-`, the smaller the value.
 
 On narrow screens the table shows only the total and the share bar; the detail by stage is always in the export.
 
+### Results sent from LCA-Capture
+
+Results that arrive from LCA-Capture carry the **stages of their crop's LCA model** (for example, «Fertilización» or
+«Riego») instead of the usual four; they are shown with the name they arrive with. If Capture did not know the water
+consumption, it is shown as «—».
+
+LCA-Capture links each submission to `/envios/<identifier>`. The link asks you to sign in if needed and opens the
+result of that plot and season. Each plot and season has a single result: if another submission for the same season
+arrives later, it replaces the previous one, and the old link opens the new one with a notice.
+
 ## Next step
 
 To find out whether those values are high or low, [compare the plot](./comparador.md) with others growing the same

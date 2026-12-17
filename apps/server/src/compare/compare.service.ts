@@ -19,7 +19,6 @@ import path from 'node:path';
 import { PaisService } from '../pais/pais.service';
 import { AiService } from '../ai/ai.service';
 import {
-  IMPACT_KEYS,
   type ResultadoImpactoTrace,
   ResultadoImpactoWithRelations,
 } from './compare.types';
@@ -30,20 +29,25 @@ import {
   type ResultadoImpactoTraceWithCultivo,
   toTraceResult,
 } from './compare-trace.helpers';
+import { type ResultadoImpactoItemDto } from '../resultadoimpacto/dto/resultado-impacto.dto';
 import {
-  ResultadoImpactoDto,
-  type ResultadoImpactoItemDto,
-} from '../resultadoimpacto/dto/resultado-impacto.dto';
+  type EtapaImpactoDto,
+  type ImpactoEtapasDto,
+  leerImpacto,
+} from 'common/etapas';
 import {
   COMPARE_REPORT_DEFAULT_LANGUAGE,
   getReportLabels,
   isCompareReportLanguage,
+  stageTitle,
   translateCategory,
   translateCropType,
 } from './compare-report.i18n';
 import type {
+  CompareEtapaDto,
   CompareExportScope,
   CompareReportLanguage,
+  CompareResultItemDto,
   CompareTraceDto,
   CompareTraceFiltersDto,
   CompareTraceSetDto,
@@ -323,7 +327,7 @@ export class CompareService implements OnModuleDestroy {
     ]);
 
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       generatedAt: new Date().toISOString(),
       scope: params.scope,
       ...(reference && { reference }),
@@ -336,42 +340,67 @@ export class CompareService implements OnModuleDestroy {
   }
 
   /**
-   * Media de cada categoría entre los resultados que la incluyen. Una
-   * categoría ausente en un resultado no cuenta como 0, porque bajaría la
-   * media.
+   * Media de cada etapa y categoría entre los resultados que la incluyen. Las
+   * etapas se casan por su clave y las categorías por `getCategoryKey`; una
+   * etapa o una categoría ausente en un resultado no cuenta como 0, porque
+   * bajaría la media. Las etapas quedan en el orden en que aparecen.
    */
   getMeanOfResults(
     results: Pick<ResultadoImpacto, 'datos'>[],
-  ): ResultadoImpactoDto | undefined {
+  ): ImpactoEtapasDto | undefined {
     if (!results.length) return undefined;
 
-    const mean = {} as ResultadoImpactoDto;
-    for (const key of IMPACT_KEYS) {
-      const byCategory = new Map<
-        string,
-        { item: ResultadoImpactoItemDto; sum: number; count: number }
-      >();
-      for (const r of results) {
-        const data = r.datos as unknown as ResultadoImpactoDto;
-        for (const item of data[key] ?? []) {
-          if (!Number.isFinite(item.amount)) continue;
-          const categoryKey = getCategoryKey(item.category);
-          const entry = byCategory.get(categoryKey);
-          if (entry) {
-            entry.sum += item.amount;
-            entry.count += 1;
-          } else {
-            byCategory.set(categoryKey, { item, sum: item.amount, count: 1 });
-          }
+    type Acumulado = Map<
+      string,
+      { item: ResultadoImpactoItemDto; sum: number; count: number }
+    >;
+    const acumular = (acc: Acumulado, items: ResultadoImpactoItemDto[]) => {
+      for (const item of items) {
+        if (!Number.isFinite(item.amount)) continue;
+        const categoryKey = getCategoryKey(item.category);
+        const entry = acc.get(categoryKey);
+        if (entry) {
+          entry.sum += item.amount;
+          entry.count += 1;
+        } else {
+          acc.set(categoryKey, { item, sum: item.amount, count: 1 });
         }
       }
-      mean[key] = [...byCategory.values()].map(({ item, sum, count }) => ({
+    };
+    const media = (acc: Acumulado): ResultadoImpactoItemDto[] =>
+      [...acc.values()].map(({ item, sum, count }) => ({
         category: item.category,
         unit: item.unit,
         amount: sum / count,
       }));
+
+    const etapas = new Map<
+      string,
+      { nombre: EtapaImpactoDto['nombre']; acc: Acumulado }
+    >();
+    const total: Acumulado = new Map();
+    for (const r of results) {
+      const impacto = leerImpacto(r.datos);
+      if (!impacto) continue;
+      for (const etapa of impacto.etapas) {
+        let entry = etapas.get(etapa.clave);
+        if (!entry) {
+          entry = { nombre: etapa.nombre, acc: new Map() };
+          etapas.set(etapa.clave, entry);
+        }
+        acumular(entry.acc, etapa.impactos);
+      }
+      acumular(total, impacto.total);
     }
-    return mean;
+
+    return {
+      etapas: [...etapas].map(([clave, { nombre, acc }]) => ({
+        clave,
+        nombre,
+        impactos: media(acc),
+      })),
+      total: media(total),
+    };
   }
 
   // La media solo lee `datos`, así que no se cargan cultivo ni ubicación
@@ -394,45 +423,73 @@ export class CompareService implements OnModuleDestroy {
       ? null
       : ((tarAmount - refAmount) / Math.abs(refAmount)) * 100;
 
+  /**
+   * Compara cada categoría del objetivo con la referencia, etapa a etapa (por
+   * clave) y en el total. Una etapa que solo tiene la referencia queda sin
+   * importe del objetivo, y una que solo tiene el objetivo, sin importe de
+   * referencia: ninguna cuenta como 0.
+   */
   compareResults(
-    refResults: ResultadoImpactoDto,
-    tarResults?: ResultadoImpactoDto,
+    refResults: ImpactoEtapasDto,
+    tarResults?: ImpactoEtapasDto,
   ): CompareResultDto {
-    // Con categorías repetidas en el objetivo vale la primera, como con `find`
-    const tarByCategory: Partial<
-      Record<(typeof IMPACT_KEYS)[number], Map<string, ResultadoImpactoItemDto>>
-    > = {};
-    for (const key of IMPACT_KEYS) {
-      const items = tarResults?.[key];
-      if (!items) continue;
-      const byCategory = new Map<string, ResultadoImpactoItemDto>();
-      for (const item of items) {
+    const comparar = (
+      refItems: ResultadoImpactoItemDto[],
+      tarItems: ResultadoImpactoItemDto[] | undefined,
+    ): CompareResultItemDto[] => {
+      // Con categorías repetidas en el objetivo vale la primera, como con `find`
+      const tarByCategory = new Map<string, ResultadoImpactoItemDto>();
+      for (const item of tarItems ?? []) {
         const categoryKey = getCategoryKey(item.category);
-        if (!byCategory.has(categoryKey)) byCategory.set(categoryKey, item);
+        if (!tarByCategory.has(categoryKey))
+          tarByCategory.set(categoryKey, item);
       }
-      tarByCategory[key] = byCategory;
+      return refItems.map((r) => {
+        const tarItem = tarByCategory.get(getCategoryKey(r.category));
+        return {
+          category: r.category,
+          unit: r.unit,
+          refAmount: r.amount,
+          ...(tarResults && {
+            // A category missing from the target has no value to compare
+            tarAmount: tarItem?.amount,
+            diff: tarItem
+              ? this.percentageDiff(r.amount, tarItem.amount)
+              : null,
+          }),
+        };
+      });
+    };
+
+    const tarEtapas = new Map(
+      (tarResults?.etapas ?? []).map((e) => [e.clave, e]),
+    );
+    const refClaves = new Set(refResults.etapas.map((e) => e.clave));
+
+    const etapas: CompareEtapaDto[] = refResults.etapas.map((etapa) => ({
+      clave: etapa.clave,
+      nombre: etapa.nombre,
+      // Etapa que el objetivo no tiene: sin importes del objetivo
+      impactos: comparar(etapa.impactos, tarEtapas.get(etapa.clave)?.impactos),
+    }));
+    for (const etapa of tarResults?.etapas ?? []) {
+      if (refClaves.has(etapa.clave)) continue;
+      etapas.push({
+        clave: etapa.clave,
+        nombre: etapa.nombre,
+        impactos: etapa.impactos.map((t) => ({
+          category: t.category,
+          unit: t.unit,
+          tarAmount: t.amount,
+          diff: null,
+        })),
+      });
     }
 
-    return Object.fromEntries(
-      IMPACT_KEYS.map((key) => [
-        key,
-        refResults[key].map((r) => {
-          const tarItem = tarByCategory[key]?.get(getCategoryKey(r.category));
-          return {
-            category: r.category,
-            unit: r.unit,
-            refAmount: r.amount,
-            ...(tarResults && {
-              // A category missing from the target has no value to compare
-              tarAmount: tarItem?.amount,
-              diff: tarItem
-                ? this.percentageDiff(r.amount, tarItem.amount)
-                : null,
-            }),
-          };
-        }),
-      ]),
-    ) as unknown as CompareResultDto;
+    return {
+      etapas,
+      total: comparar(refResults.total, tarResults?.total),
+    };
   }
 
   private async buildReportContext(
@@ -494,14 +551,18 @@ export class CompareService implements OnModuleDestroy {
     comparison: CompareResultDto,
     language: CompareReportLanguage,
   ): CompareResultDto {
-    const localized = structuredClone(comparison);
-    for (const key of IMPACT_KEYS) {
-      localized[key] = localized[key].map((item) => ({
+    const localize = (items: CompareResultItemDto[]) =>
+      items.map((item) => ({
         ...item,
         category: translateCategory(item.category, language),
       }));
-    }
-    return localized;
+    return {
+      etapas: comparison.etapas.map((etapa) => ({
+        ...etapa,
+        impactos: localize(etapa.impactos),
+      })),
+      total: localize(comparison.total),
+    };
   }
 
   private resolveReportLanguage(
@@ -584,7 +645,7 @@ export class CompareService implements OnModuleDestroy {
         this.buildReportContext(tarResults, tarFilters, reportLanguage),
       ]);
 
-    const topImpacts = localizedComparison.impacto_total
+    const topImpacts = localizedComparison.total
       .toSorted((a, b) => Math.abs(b.diff ?? 0) - Math.abs(a.diff ?? 0))
       .slice(0, 3);
 
@@ -595,6 +656,15 @@ export class CompareService implements OnModuleDestroy {
       overview,
       recommendations,
       comparison: localizedComparison,
+      // Total y etapas; las cuatro del v1 con su título traducido y las
+      // demás con el nombre que llegó (es un dato, no se traduce)
+      impactTables: [
+        { title: labels.impactTotal, rows: localizedComparison.total },
+        ...localizedComparison.etapas.map((etapa) => ({
+          title: stageTitle(etapa, labels),
+          rows: etapa.impactos,
+        })),
+      ],
       topImpacts,
       reference: refContext,
       target: tarContext,

@@ -80,8 +80,9 @@ export function rankProvincias(
     const produccion = sum(zona.rows, (r) => r.produccion);
     // Los indicadores de agua solo usan regadío: el secano (consumo 0) bajaría
     // la dotación y sumaría producción sin agua a la productividad
-    const regadio = zona.rows.filter((r) => r.consumoAgua > 0);
-    const consumoAgua = sum(regadio, (r) => r.consumoAgua);
+    // (un consumo desconocido, null, tampoco cuenta)
+    const regadio = zona.rows.filter((r) => (r.consumoAgua ?? 0) > 0);
+    const consumoAgua = sum(regadio, (r) => r.consumoAgua ?? 0);
 
     ranking.push({
       idProvincia,

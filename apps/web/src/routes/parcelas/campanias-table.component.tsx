@@ -47,7 +47,7 @@ export const CampaniasTable = ({ cultivos, linkState }: Props) => {
                 <td><CropTypeBadge tipo={c.tipo} /></td>
                 <td className={`${SM} text-right tabular-nums`}>{formatQuantity(c.superficieCultivada)}</td>
                 <td className={`${SM} text-right tabular-nums`}>{formatQuantity(c.produccion)}</td>
-                <td className={`${LG} text-right tabular-nums`}>{formatQuantity(c.consumoAgua)}</td>
+                <td className={`${LG} text-right tabular-nums`}>{c.consumoAgua === null ? '—' : formatQuantity(c.consumoAgua)}</td>
                 <td className={`${LG} text-right tabular-nums`}>{formatQuantity(c.ciclo, 0)}</td>
                 <td className="text-right">
                   {c.idResultadoImpacto ? (

@@ -4,7 +4,7 @@ import { Prisma, Parcela, Cultivo } from '../generated/prisma/client';
 import { Polygon } from 'geojson';
 import type { ParcelaPoblacion } from 'common/parcela';
 import { buildCampaignYearRangeFilter } from '../common/helpers/campaign-year.helper';
-import { parseImpactoDatos } from '../stats/helpers/impacto-datos.helpers';
+import { leerImpacto } from 'common/etapas';
 import {
   getCategoryAmounts,
   type PartialCategoryAmounts,
@@ -131,7 +131,7 @@ export class ParcelaService {
       cultivos: parcela.cultivos.map(({ resultadoImpacto, ...cultivo }) => ({
         ...cultivo,
         impactoTotal: resultadoImpacto
-          ? getCategoryAmounts(parseImpactoDatos(resultadoImpacto.datos))
+          ? getCategoryAmounts(leerImpacto(resultadoImpacto.datos))
           : null,
       })),
     };

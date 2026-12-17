@@ -3,7 +3,7 @@ import type {
   DistribucionCultivoItemDto,
   GlobalStatsQuery,
 } from 'common/stats';
-import { parseImpactoDatos } from './impacto-datos.helpers';
+import { leerImpacto } from 'common/etapas';
 import {
   getCategoryAmounts,
   round,
@@ -48,8 +48,8 @@ export type StatsRow = {
   superficie: number;
   /** kg */
   produccion: number;
-  /** m³ */
-  consumoAgua: number;
+  /** m³; `null` si no se conoce */
+  consumoAgua: number | null;
   /** `null` si el cultivo no tiene resultado de impacto */
   categorias: PartialCategoryAmounts | null;
   poblacion: Zona | null;
@@ -69,7 +69,7 @@ export function toStatsRows(cultivos: StatsCultivo[]): StatsRow[] {
       produccion: c.produccion,
       consumoAgua: c.consumoAgua,
       categorias: c.resultadoImpacto
-        ? getCategoryAmounts(parseImpactoDatos(c.resultadoImpacto.datos))
+        ? getCategoryAmounts(leerImpacto(c.resultadoImpacto.datos))
         : null,
       poblacion: poblacion
         ? { id: poblacion.id, nombre: poblacion.nombre }

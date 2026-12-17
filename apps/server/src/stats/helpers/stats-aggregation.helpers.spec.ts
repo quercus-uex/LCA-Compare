@@ -9,7 +9,7 @@ describe('stats-aggregation.helpers', () => {
   describe('getCategoryAmounts', () => {
     it('maps known EF category names and omits categories missing from the result', () => {
       const datos = {
-        impacto_total: [
+        total: [
           { category: 'Climate change', amount: 10, unit: 'kg CO2 eq' },
           { category: 'Acidification', amount: 5, unit: 'mol H+ eq' },
         ],
@@ -37,14 +37,14 @@ describe('stats-aggregation.helpers', () => {
       ['  climate CHANGE  ', 'climate_change'],
       ['WATER USE', 'water_use'],
     ] as const)('recognises the openLCA spelling %p as %p', (category, id) => {
-      expect(
-        getCategoryAmounts({ impacto_total: [{ category, amount: 1 }] }),
-      ).toEqual({ [id]: 1 });
+      expect(getCategoryAmounts({ total: [{ category, amount: 1 }] })).toEqual({
+        [id]: 1,
+      });
     });
 
     it('does not count sub-indicators as their parent category', () => {
       const datos = {
-        impacto_total: [
+        total: [
           { category: 'Human toxicity, cancer', amount: 3 },
           { category: 'Human toxicity, cancer (organics)', amount: 1 },
           { category: 'Climate change (fossil)', amount: 9 },
@@ -56,7 +56,7 @@ describe('stats-aggregation.helpers', () => {
 
     it('skips non-finite amounts and sums a repeated category', () => {
       const datos = {
-        impacto_total: [
+        total: [
           { category: 'Climate change', amount: 2 },
           { category: 'Climate change', amount: 3 },
           { category: 'Acidification', amount: Number.NaN },
@@ -67,10 +67,10 @@ describe('stats-aggregation.helpers', () => {
       expect(getCategoryAmounts(datos)).toEqual({ climate_change: 5 });
     });
 
-    it('returns no amounts for null, undefined, or missing impacto_total', () => {
+    it('returns no amounts for null, undefined, or missing total', () => {
       expect(getCategoryAmounts(null)).toEqual({});
       expect(getCategoryAmounts(undefined)).toEqual({});
-      expect(getCategoryAmounts({})).toEqual({});
+      expect(getCategoryAmounts({ total: [] })).toEqual({});
     });
   });
 

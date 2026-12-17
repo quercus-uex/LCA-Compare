@@ -20,7 +20,26 @@ export type {
   GlobalStatsDto,
 } from './stats.js';
 
+export {
+  ETAPAS_V1,
+  esEtapaV1,
+  leerImpacto,
+  ordenarClavesParaExportar,
+  versionDatos,
+  type EtapaImpactoDto,
+  type EtapaV1,
+  type ImpactoEtapasDto,
+  type VersionDatosImpacto,
+} from './etapas.js';
+
+export {
+  PARAMETRO_VOLVER,
+  rutaDeVueltaSegura,
+  rutaLoginConVuelta,
+} from './navegacion.js';
+
 export type {
+  CompareEtapaDto,
   CompareExportFormat,
   CompareExportScope,
   CompareFilterDto,
@@ -56,6 +75,7 @@ export type {
   ApiResponse,
   ApiResponseArray,
   ApiErrorDto,
+  EnvioCaptureDto,
   ResultadoImpactoItemDto,
   ResultadoImpactoDto,
 } from './api.js';

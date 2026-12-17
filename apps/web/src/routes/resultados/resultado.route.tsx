@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FiDownload } from 'react-icons/fi';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { ApiError } from '../../common/api.ts';
 import { formatCampaignDate } from '../../common/format.ts';
 import { exportJSON } from '../../common/utils.ts';
 import { CropTypeBadge } from '../../components/crop-type-badge.component.tsx';
-import { Badge, Dropdown, ErrorAlert, Menu, MenuItem, Page } from '../../components/ui/index.ts';
+import { Badge, Callout, Dropdown, ErrorAlert, Menu, MenuItem, Page } from '../../components/ui/index.ts';
 import { type ParcelaDetalle, useParcela } from '../../hooks/parcela.hook.tsx';
 import {
   type ResultadoImpacto,
   useResultadoImpacto,
 } from '../../hooks/resultado-impacto.hook.tsx';
+import type { EnvioLinkState } from '../envios/envio.route.tsx';
 import { CompararParcelaDropdown } from '../parcelas/comparar-parcela.component.tsx';
 import { CultivoMetricas } from '../parcelas/cultivo-metricas.component.tsx';
 import {
@@ -33,6 +34,8 @@ type LoadState =
 export const ResultadoRoute = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const envioSustituido = (location.state as EnvioLinkState | null)?.envioSustituido === true;
   const resultadoImpacto = useResultadoImpacto();
   const p = useParcela();
   const { t } = useTranslation();
@@ -117,6 +120,8 @@ export const ResultadoRoute = () => {
 
         {acceso && <AccesoNote acceso={acceso} />}
       </ParcelaHeroCard>
+
+      {envioSustituido && <Callout tone="info">{t('resultados.envioSustituido')}</Callout>}
 
       <ResultadoTable resultado={resultado} />
     </Page>

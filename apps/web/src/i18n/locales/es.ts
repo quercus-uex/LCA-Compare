@@ -277,6 +277,10 @@ export const es = {
     impactsTitle: 'Impactos por categoría',
     impactsHint: 'Impacto de cada etapa del cultivo y total de la campaña.',
     contribution: 'Reparto por etapa',
+    envioSustituido: 'El resultado de este envío se ha sustituido por otro posterior de la misma campaña. Este es el resultado vigente.',
+  },
+  envios: {
+    loadError: 'No se ha podido abrir el resultado de este envío.',
   },
   landing: {
     hero: {

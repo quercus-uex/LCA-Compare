@@ -1,5 +1,4 @@
-import type { ResultadoImpactoDto } from './api.js';
-import type { ImpactKey } from './impact.js';
+import type { ImpactoEtapasDto, VersionDatosImpacto } from './etapas.js';
 
 export type CompareReportLanguage = 'es' | 'en' | 'pt';
 
@@ -32,7 +31,8 @@ export type CompareQueryDto = {
 
 export type CompareResultItemDto = {
   category: string;
-  refAmount: number;
+  /** Ausente si el conjunto de referencia no tiene la etapa (solo la tiene el objetivo) */
+  refAmount?: number;
   tarAmount?: number;
   unit: string;
   /**
@@ -45,7 +45,21 @@ export type CompareResultItemDto = {
   diff?: number | null;
 };
 
-export type CompareResultDto = Record<ImpactKey, CompareResultItemDto[]>;
+/**
+ * Una etapa de la comparativa. Las etapas se casan por `clave`; la que falta
+ * en un conjunto queda ausente (sin importe), nunca cuenta como 0.
+ */
+export type CompareEtapaDto = {
+  clave: string;
+  /** Nombre que llegó con la etapa; `null` en las cuatro etapas v1 (se traducen) */
+  nombre: string | null;
+  impactos: CompareResultItemDto[];
+};
+
+export type CompareResultDto = {
+  etapas: CompareEtapaDto[];
+  total: CompareResultItemDto[];
+};
 
 export type CompareTracePropietarioDto = {
   nombre: string;
@@ -74,7 +88,8 @@ export type CompareTraceResultDto = {
     fechaInicioCampania: string;
     superficieCultivada: number;
     produccion: number;
-    consumoAgua: number;
+    /** `null` si el consumo de agua no se conoce */
+    consumoAgua: number | null;
     ciclo: number;
     parcela: {
       id: string;
@@ -97,19 +112,22 @@ export type CompareTraceResultDto = {
       } | null;
     };
   };
-  /** Datos tal y como llegaron de openLCA, sin normalizar ni promediar */
-  datos: ResultadoImpactoDto;
+  /** 1: resultado de LCA-Bridge v1 (`POST /capture`); 2: enviado por LCA-Capture */
+  versionDatos: VersionDatosImpacto;
+  /** Etapas y total tal y como llegaron de openLCA, sin promediar */
+  impacto: ImpactoEtapasDto;
 };
 
 export type CompareTraceSetDto = {
   filters: CompareTraceFiltersDto;
   count: number;
-  mean: ResultadoImpactoDto;
+  mean: ImpactoEtapasDto;
   results: CompareTraceResultDto[];
 };
 
 export type CompareTraceDto = {
-  schemaVersion: 1;
+  /** 2: etapas libres (`impacto` y `mean` con la forma común de `common/etapas`) */
+  schemaVersion: 2;
   generatedAt: string;
   scope: CompareExportScope;
   reference?: CompareTraceSetDto;

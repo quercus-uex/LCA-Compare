@@ -1,6 +1,7 @@
 import type { CompareReportLanguage } from 'common/compare';
 import type { EfCategoryId } from 'common/impact';
 import { getEfCategoryId } from 'common/impact';
+import { esEtapaV1, type EtapaV1 } from 'common/etapas';
 
 export const COMPARE_REPORT_DEFAULT_LANGUAGE: CompareReportLanguage = 'es';
 
@@ -16,7 +17,7 @@ export const isCompareReportLanguage = (
   typeof value === 'string' &&
   (COMPARE_REPORT_LANGUAGES as readonly string[]).includes(value);
 
-type ReportLabels = {
+export type ReportLabels = {
   readonly htmlLang: string;
   readonly dateLocale: string;
   readonly documentTitle: string;
@@ -287,3 +288,31 @@ export const translateCategory = (
   const id = getEfCategoryId(category);
   return id ? EF_LABELS_BY_LANGUAGE[language][id] : category;
 };
+
+const STAGE_LABEL_KEYS: Record<
+  EtapaV1,
+  keyof Pick<
+    ReportLabels,
+    | 'impactPesticides'
+    | 'impactFertilizers'
+    | 'impactIrrigationSystem'
+    | 'impactCropManagement'
+  >
+> = {
+  impacto_pesticidas: 'impactPesticides',
+  impacto_fertilizantes: 'impactFertilizers',
+  impacto_sistema_riego: 'impactIrrigationSystem',
+  impacto_manejo_cultivo: 'impactCropManagement',
+};
+
+/**
+ * Título de la tabla de una etapa en el informe: las cuatro etapas v1 con su
+ * traducción; las demás con el nombre que llegó (es un dato, no se traduce)
+ */
+export const stageTitle = (
+  etapa: { clave: string; nombre: string | null },
+  labels: ReportLabels,
+): string =>
+  esEtapaV1(etapa.clave)
+    ? labels[STAGE_LABEL_KEYS[etapa.clave]]
+    : (etapa.nombre ?? etapa.clave);

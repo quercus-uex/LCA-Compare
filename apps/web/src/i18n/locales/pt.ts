@@ -277,6 +277,10 @@ export const pt = {
     impactsTitle: 'Impactos por categoria',
     impactsHint: 'Impacto de cada etapa da cultura e total da campanha.',
     contribution: 'Repartição por etapa',
+    envioSustituido: 'O resultado deste envio foi substituído por outro posterior da mesma campanha. Este é o resultado em vigor.',
+  },
+  envios: {
+    loadError: 'Não foi possível abrir o resultado deste envio.',
   },
   landing: {
     hero: {

@@ -105,6 +105,7 @@ The local backend reads its variables from `.env` (see `.env.example`):
 | `MAILER_PASSWORD` | Email service password |
 | `MAILER_HOST` / `MAILER_PORT` | SMTP server and port (default `587`); leave `MAILER_HOST` empty to use Gmail |
 | `DEFAULT_IMPACT_METHOD_UUID` | UUID of the default impact method (EF 3.1) |
+| `CAPTURE_INGESTA_API_KEY` | Key LCA-Capture sends in `x-api-key` to `PUT /ingesta/capture/:exportacionId` (optional: without it the ingest answers 503 `INGESTA_NO_CONFIGURADA`) |
 | `PORT` | Backend port; use `8000` in development for the Vite proxy (`3000` is the Nest and container default) |
 | `LCA_CAPTURE_CLIENT_ID` / `LCA_CAPTURE_CLIENT_SECRET` | DTAgro LCA API credentials (only needed to regenerate the documentation PDFs) |
 
@@ -123,6 +124,7 @@ built from `DB_USER` and `DB_PASSWORD`.
 | `MAILER_HOST` / `MAILER_PORT` | SMTP server and port (default `587`); leave `MAILER_HOST` empty to use Gmail |
 | `CALC_API_KEY` | Key nginx requires in the `x-api-key` header for `/calc` |
 | `DEFAULT_IMPACT_METHOD_UUID` | UUID of the default impact method (EF 3.1) |
+| `CAPTURE_INGESTA_API_KEY` | Optional. Key LCA-Capture sends in `x-api-key` to `PUT /api/ingesta/capture/:exportacionId`; without it the ingest answers 503 |
 | `OLCA_DATA_DIR` | Server directory holding the openLCA data (`ecoinvent` database) |
 | `BACKUP_SCHEDULE` | Backup cron schedule (default `0 3 * * *`) |
 | `BACKUP_S3_ENABLED` / `BACKUP_LOCAL_ENABLED` | Enable backups to S3 and/or local disk (defaults `false` / `true`) |

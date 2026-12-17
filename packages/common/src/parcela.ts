@@ -5,8 +5,11 @@ export type Cultivo = {
   id: string;
   fechaInicioCampania: string;
   superficieCultivada: number;
+  /** kg */
   produccion: number;
-  consumoAgua: number;
+  /** m³; `null` si no se conoce */
+  consumoAgua: number | null;
+  /** días */
   ciclo: number;
   tipo: string;
   idParcela: string;

@@ -26,3 +26,16 @@ export type ResultadoImpactoDto = {
   impacto_sistema_riego: ResultadoImpactoItemDto[];
   impacto_total: ResultadoImpactoItemDto[];
 };
+
+/**
+ * Enlace estable a un envío de LCA-Capture (`GET /envios/:exportacionId`):
+ * el resultado vigente de su campaña y si es el de ese envío.
+ */
+export type EnvioCaptureDto = {
+  exportacionId: string;
+  /** Resultado vigente del cultivo (el que se abre); `null` si ya no tiene */
+  idResultado: string | null;
+  /** `false` si un envío posterior de la misma campaña lo ha sustituido */
+  vigente: boolean;
+  fechaRecepcion: string;
+};

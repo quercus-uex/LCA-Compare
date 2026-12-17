@@ -140,8 +140,8 @@ do openLCA, sem fazer médias. Não inclui a geometria da parcela nem outros dad
 
 | Formato | Conteúdo |
 |---|---|
-| **JSON** | Estrutura completa com `reference`, `target` e `comparison` quando aplicável, mais os dados individuais. |
-| **CSV** | Uma linha por resultado e categoria de impacto, com uma coluna por etapa (fertilizantes, maneio da cultura, pesticidas, sistema de rega e total). Usa `;` como separador. |
+| **JSON** | Estrutura completa com `reference`, `target` e `comparison` quando aplicável, mais os dados individuais (`schemaVersion: 2`: cada resultado leva as suas etapas em `impacto` e a versão dos seus dados em `versionDatos`). |
+| **CSV** | Uma linha por resultado e categoria de impacto, com uma coluna por etapa (fertilizantes, maneio da cultura, pesticidas, sistema de rega e, depois delas, as etapas dos resultados do LCA-Capture) e outra com o total; uma etapa que um resultado não tem fica vazia. Usa `;` como separador. |
 
 :::info[A exportação é calculada ao descarregá-la]
 Normalmente coincide com a comparação que vê no ecrã, mas volta a ser calculada com os dados e os

@@ -277,6 +277,10 @@ export const en = {
     impactsTitle: 'Impacts by category',
     impactsHint: 'Impact of each crop stage and campaign total.',
     contribution: 'Share by stage',
+    envioSustituido: 'The result of this submission has been replaced by a later one for the same season. This is the current result.',
+  },
+  envios: {
+    loadError: 'The result of this submission could not be opened.',
   },
   landing: {
     hero: {

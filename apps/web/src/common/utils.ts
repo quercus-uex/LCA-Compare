@@ -19,7 +19,7 @@ export function translateEfCategory(name: string): string {
 // `diff` existe (aunque sea null) en cuanto hay conjunto objetivo; `tarAmount`
 // falta en las categorías que el objetivo no tiene, así que no sirve para esto
 export function hasTargetSet(result: CompareResultDto): boolean {
-  return result.impacto_total.some((i) => i.diff !== undefined);
+  return result.total.some((i) => i.diff !== undefined);
 }
 
 export function safeString(value: unknown): string | null {

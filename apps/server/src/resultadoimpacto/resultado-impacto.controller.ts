@@ -4,7 +4,6 @@ import {
   Get,
   NotFoundException,
   Param,
-  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard';
@@ -18,8 +17,10 @@ import {
 } from '@nestjs/swagger';
 import { ApiErrorDto } from '../common/dto/api-error.dto';
 import { ApiResponseDto } from '../common/dto/api-response.dto';
-import { ResultadoImpactoDto } from './dto/resultado-impacto.dto';
+import { ResultadoImpactoDetalleDto } from './dto/resultado-impacto.dto';
 import { OrganizacionAccesoService } from '../organizacion/organizacion-acceso.service';
+import { assertPuedeVerCultivo } from './acceso-resultado';
+import { leerImpacto, versionDatos } from 'common/etapas';
 
 @ApiTags('Resultado de ACV')
 @ApiBearerAuth()
@@ -44,25 +45,29 @@ export class ResultadoImpactoController {
   })
   @ApiOkResponse({
     description: 'Resultado de ACV',
-    type: ApiResponseDto(ResultadoImpactoDto),
+    type: ApiResponseDto(ResultadoImpactoDetalleDto),
   })
   async getById(@AuthUser() user: UserJwt, @Param('id') id: string) {
     const resultado = await this.resultadoImpactoService.findOne({ id });
     if (!resultado) throw new NotFoundException();
 
-    const cultivo = resultado.cultivo!;
-    if (cultivo.parcela.idPropietario !== user.sub) {
-      const acceso = await this.accesoService.getAccesoOrganizacion(
-        user.sub,
-        cultivo.parcela.idPropietario,
-      );
-      const anio = cultivo.fechaInicioCampania.getUTCFullYear();
-      if (!acceso?.anios.includes(anio))
-        throw new UnauthorizedException(
-          'No eres el propietario de esta parcela',
-        );
-    }
-
-    return { data: resultado };
+    await assertPuedeVerCultivo(
+      this.accesoService,
+      user.sub,
+      resultado.cultivo!,
+    );
+    // `impactoEtapas` es la forma común (etapas + total) que lee la web
+    // (`impacto` es el método); `datos` sigue siendo lo guardado, para la
+    // exportación en JSON
+    return {
+      data: {
+        ...resultado,
+        versionDatos: versionDatos(resultado.datos),
+        impactoEtapas: leerImpacto(resultado.datos) ?? {
+          etapas: [],
+          total: [],
+        },
+      },
+    };
   }
 }

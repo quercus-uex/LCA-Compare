@@ -42,9 +42,13 @@ model Parcela {
 model Cultivo {
   id                  String   @id @default(uuid())
   fechaInicioCampania DateTime
+  /// ha
   superficieCultivada Float
+  /// kg (de toda la superficie cultivada)
   produccion          Float
-  consumoAgua         Float
+  /// m³ (de toda la superficie cultivada); `null` si no se conoce
+  consumoAgua         Float?
+  /// días
   ciclo               Int
   tipo                String
 
@@ -54,15 +58,22 @@ model Cultivo {
   idResultadoImpacto String?           @unique
   resultadoImpacto   ResultadoImpacto? @relation(fields: [idResultadoImpacto], references: [id])
 
+  enviosCapture EnvioCapture[]
+
   @@unique([fechaInicioCampania, idParcela])
 }
 
+/// `datos` se lee siempre con `leerImpacto` de `common/etapas`: v1 (cinco
+/// listas fijas de LCA-Bridge v1) o v2 (resultado de Bridge enviado por
+/// LCA-Capture, con etapas libres)
 model ResultadoImpacto {
-  id        String        @id @default(uuid())
-  datos     Json
-  idImpacto String
-  impacto   MetodoImpacto @relation(fields: [idImpacto], references: [id])
-  cultivo   Cultivo?
+  id           String        @id @default(uuid())
+  datos        Json
+  versionDatos Int           @default(1)
+  idImpacto    String
+  impacto      MetodoImpacto @relation(fields: [idImpacto], references: [id])
+  cultivo      Cultivo?
+  envioCapture EnvioCapture?
 }
 
 model MetodoImpacto {

@@ -48,6 +48,7 @@ MAILER_HOST=                             # Opcional. Servidor SMTP; vacío para 
 MAILER_PORT=587                          # Opcional. Puerto SMTP (465 usa TLS directo)
 CALC_API_KEY=                            # Clave de API que exige /calc en la cabecera x-api-key
 DEFAULT_IMPACT_METHOD_UUID=2f995579-06bd-4681-b07c-cee3b1805b0d  # Método de impacto por defecto (EF 3.1)
+CAPTURE_INGESTA_API_KEY=                 # Opcional. Clave que LCA-Capture envía en x-api-key a /api/ingesta/capture
 
 OLCA_DATA_DIR=/opt/openlca-data          # Directorio con los datos de openLCA
 
@@ -71,6 +72,8 @@ OpenRouter son opcionales y pueden dejarse vacíos:
 - Sin `MAILER_EMAIL` y `MAILER_PASSWORD` no se envía el correo con la contraseña a los usuarios que se crean al
   recibir sus primeros datos; la ingesta se guarda igualmente y el aviso queda en los logs del backend.
 - Sin `OPENROUTER_API_KEY` el informe PDF se genera sin el resumen ni las recomendaciones redactados por IA.
+- Sin `CAPTURE_INGESTA_API_KEY` LCA-Capture no puede enviar resultados: la ingesta responde 503
+  `INGESTA_NO_CONFIGURADA`. Usa una clave larga y aleatoria, y pon la misma en LCA-Capture.
 
 ## Despliegue
 
@@ -126,6 +129,7 @@ El frontend se sirve con Nginx, que actúa como proxy inverso con el siguiente e
 | Host / ruta | Destino |
 |---|---|
 | `/api/` | `lca-compare-backend:3000` (API REST, se elimina el prefijo `/api`) |
+| `/api/ingesta/` | `lca-compare-backend:3000/ingesta/` (resultados enviados por LCA-Capture; el backend exige la cabecera `x-api-key` con el valor de `CAPTURE_INGESTA_API_KEY`; cuerpo de hasta 32 MB) |
 | `/api/capture` | Bloqueada (403). La ingesta de datos solo la hace LCA Bridge, directamente contra `lca-compare-backend:3000` por la red interna |
 | `/calc` | `lca-bridge:3000/capture-acv` (cálculo de ACV; exige la cabecera `x-api-key` con el valor de `CALC_API_KEY`, si no devuelve 401) |
 | `/` | SPA servida estáticamente (`index.html`) |

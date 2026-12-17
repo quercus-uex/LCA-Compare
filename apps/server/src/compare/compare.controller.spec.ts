@@ -13,26 +13,15 @@ import { CompareController } from './compare.controller';
 import type { CompareService } from './compare.service';
 import { CompareQueryDto, CompareQueryItemDto } from './dto/compare-query.dto';
 import type { CompareTraceDto } from 'common/compare';
-import { IMPACT_KEYS } from './compare.types';
-import type { ResultadoImpactoDto } from '../resultadoimpacto/dto/resultado-impacto.dto';
+import { ETAPAS_V1, type ImpactoEtapasDto } from 'common/etapas';
 import type { OrganizacionAccesoService } from '../organizacion/organizacion-acceso.service';
 
-function makeImpactDto(
-  overrides?: Record<
-    string,
-    { category: string; amount: number; unit: string }[]
-  >,
-): ResultadoImpactoDto {
-  const base: Record<
-    string,
-    { category: string; amount: number; unit: string }[]
-  > = {};
-  for (const key of IMPACT_KEYS) {
-    base[key] = overrides?.[key] ?? [
-      { category: 'GWP', amount: 10, unit: 'kg CO2 eq' },
-    ];
-  }
-  return base as unknown as ResultadoImpactoDto;
+function makeImpactDto(): ImpactoEtapasDto {
+  const impactos = [{ category: 'GWP', amount: 10, unit: 'kg CO2 eq' }];
+  return {
+    etapas: ETAPAS_V1.map((clave) => ({ clave, nombre: null, impactos })),
+    total: impactos,
+  };
 }
 
 async function streamToText(file: StreamableFile): Promise<string> {
@@ -343,7 +332,7 @@ describe('CompareController', () => {
         { id: 'ri-1' },
       ] as never);
       compareService.buildTraceExport.mockResolvedValue({
-        schemaVersion: 1,
+        schemaVersion: 2,
         generatedAt: '2026-01-01T00:00:00.000Z',
         scope: 'full',
       });
@@ -388,7 +377,7 @@ describe('CompareController', () => {
       const refResults = [{ id: 'ri-1' }] as never;
       const tarResults = [{ id: 'ri-2' }] as never;
       const trace: CompareTraceDto = {
-        schemaVersion: 1,
+        schemaVersion: 2,
         generatedAt: '2026-01-01T00:00:00.000Z',
         scope: 'full',
       };
@@ -431,7 +420,7 @@ describe('CompareController', () => {
       const tarResults = [{ id: 'ri-2' }] as never;
       compareService.findTraceResults.mockResolvedValue(tarResults);
       compareService.buildTraceExport.mockResolvedValue({
-        schemaVersion: 1,
+        schemaVersion: 2,
         generatedAt: '2026-01-01T00:00:00.000Z',
         scope: 'target',
       });
@@ -462,7 +451,7 @@ describe('CompareController', () => {
         { id: 'ri-1' },
       ] as never);
       compareService.buildTraceExport.mockResolvedValue({
-        schemaVersion: 1,
+        schemaVersion: 2,
         generatedAt: '2026-01-01T00:00:00.000Z',
         scope: 'reference',
       });

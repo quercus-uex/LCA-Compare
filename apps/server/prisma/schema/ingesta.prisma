@@ -1,0 +1,25 @@
+/// Envío de un resultado de ACV desde LCA-Capture
+/// (`PUT /ingesta/capture/:exportacionId`). Da la idempotencia (un envío por
+/// `exportacionId`, comparado por la huella del cuerpo) y el enlace estable
+/// `/envios/:exportacionId`. Un cultivo guarda un solo resultado: cuando otro
+/// envío (o el v1) lo sustituye, `idResultadoImpacto` pasa a null.
+model EnvioCapture {
+  id                 String            @id @default(uuid())
+  exportacionId      String            @unique
+  encuestaId         String
+  encuestaRevision   Int
+  plantillaCultivo   String
+  plantillaRevision  Int
+  plantillaHuella    String
+  /// SHA-256 del cuerpo en JSON canónico (claves ordenadas)
+  huellaCuerpo       String
+  /// Si el envío creó la cuenta del propietario (se repite en la respuesta)
+  cuentaCreada       Boolean           @default(false)
+  idCultivo          String
+  cultivo            Cultivo           @relation(fields: [idCultivo], references: [id], onDelete: Cascade)
+  idResultadoImpacto String?           @unique
+  resultadoImpacto   ResultadoImpacto? @relation(fields: [idResultadoImpacto], references: [id], onDelete: SetNull)
+  fechaRecepcion     DateTime          @default(now())
+
+  @@index([idCultivo])
+}

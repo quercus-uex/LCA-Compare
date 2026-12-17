@@ -1,7 +1,8 @@
 import type { LoginDto } from 'common/auth';
+import { PARAMETRO_VOLVER, rutaDeVueltaSegura } from 'common/navegacion';
 import { type SubmitHandler, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { Button, Card, Input } from '../../components/ui/index.ts';
 import { useAuth } from '../../hooks/auth.hook.tsx';
@@ -14,13 +15,16 @@ export const LoginRoute = () => {
 
   const auth = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { t } = useTranslation();
+  // Solo rutas internas: un `?volver=` hacia otro sitio se ignora
+  const volver = rutaDeVueltaSegura(searchParams.get(PARAMETRO_VOLVER));
 
   const onSubmit: SubmitHandler<LoginDto> = async (data) => {
     try {
       const usuario = await auth.login(data.email, data.password);
       if (usuario) {
-        void navigate(usuario.rol === 'admin' ? '/admin' : '/parcelas', { replace: true });
+        void navigate(volver ?? (usuario.rol === 'admin' ? '/admin' : '/parcelas'), { replace: true });
       }
     } catch {
       toast.error(t('auth.login.invalidCredentials'));

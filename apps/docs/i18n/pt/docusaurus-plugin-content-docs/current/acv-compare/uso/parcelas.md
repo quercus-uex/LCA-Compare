@@ -85,6 +85,16 @@ Os valores muito pequenos são escritos em notação científica: `5,24E-4` sign
 Em ecrãs estreitos a tabela mostra apenas o total e a barra de repartição; o detalhe por etapa está sempre na
 exportação.
 
+### Resultados enviados a partir do LCA-Capture
+
+Os resultados que chegam do LCA-Capture trazem as **etapas do modelo ACV da sua cultura** (por exemplo,
+«Fertilización» ou «Riego») em vez das quatro habituais; são mostradas com o nome com que chegam. Se o Capture não
+conhecia o consumo de água, aparece como «—».
+
+O LCA-Capture liga cada envio a `/envios/<identificador>`. A ligação pede para iniciar sessão se for preciso e abre o
+resultado dessa parcela e campanha. Cada parcela e campanha tem um só resultado: se depois chegar outro envio da mesma
+campanha, substitui o anterior, e a ligação antiga abre o novo com um aviso.
+
 ## Passo seguinte
 
 Para saber se esses valores são altos ou baixos, [compare a parcela](./comparador.md) com outras da mesma cultura.

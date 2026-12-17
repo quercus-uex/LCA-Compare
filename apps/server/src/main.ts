@@ -2,9 +2,17 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import {
+  middlewareCuerpoIngesta,
+  RUTA_INGESTA_CAPTURE,
+} from './ingesta/ingesta-body.middleware';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  // Antes que el analizador JSON de Nest (que se registra al iniciar): la
+  // ingesta de LCA-Capture lleva el inventario y necesita un límite mayor
+  app.use(RUTA_INGESTA_CAPTURE, middlewareCuerpoIngesta());
 
   app.enableCors({
     origin: '*',

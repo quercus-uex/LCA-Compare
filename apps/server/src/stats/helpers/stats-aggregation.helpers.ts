@@ -4,6 +4,7 @@ import {
   getEfCategoryId,
   type EfCategoryId,
 } from 'common/impact';
+import type { ImpactoEtapasDto } from 'common/etapas';
 import type { CategoryValues } from 'common/stats';
 
 export type CategoryAmountRecord = CategoryValues;
@@ -11,8 +12,11 @@ export type CategoryAmountRecord = CategoryValues;
 /** Importes de un resultado; solo tiene las categorías que trae el resultado */
 export type PartialCategoryAmounts = Partial<CategoryValues>;
 
+/** Lo que leen las estadísticas de un resultado (de `leerImpacto`): su total */
 export type ImpactoDatos =
-  | Record<string, Array<{ category: string; amount: number; unit?: string }>>
+  | {
+      total: Pick<ImpactoEtapasDto['total'][number], 'category' | 'amount'>[];
+    }
   | null
   | undefined;
 
@@ -36,14 +40,14 @@ export const EMPTY_CATEGORY_RECORD = EF_CATEGORIES.reduce((acc, cat) => {
 }, {} as CategoryAmountRecord);
 
 /**
- * Importes de `impacto_total` por categoría EF. Una categoría que no aparece
+ * Importes del total (`impacto_total` en el v1) por categoría EF. Una categoría que no aparece
  * en el resultado se omite en lugar de valer 0, para que no rebaje las medias.
  */
 export function getCategoryAmounts(
   datos: ImpactoDatos,
 ): PartialCategoryAmounts {
   const result: PartialCategoryAmounts = {};
-  for (const item of datos?.impacto_total ?? []) {
+  for (const item of datos?.total ?? []) {
     const categoryId = getCachedEfCategoryId(item.category ?? '');
     if (categoryId && Number.isFinite(item.amount)) {
       result[categoryId] = (result[categoryId] ?? 0) + item.amount;

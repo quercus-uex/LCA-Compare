@@ -26,8 +26,16 @@ describe('ResultadoImpactoController', () => {
   describe('getById', () => {
     it('returns result when owner matches', async () => {
       const user = { sub: 'u1', email: 'test@example.com' };
+      const datos = {
+        impacto_fertilizantes: [],
+        impacto_manejo_cultivo: [],
+        impacto_pesticidas: [{ category: 'GWP', amount: 2, unit: 'kg' }],
+        impacto_sistema_riego: [],
+        impacto_total: [{ category: 'GWP', amount: 2, unit: 'kg' }],
+      };
       const resultado = {
         id: 'r1',
+        datos,
         cultivo: {
           fechaInicioCampania: new Date('2024-03-01T00:00:00.000Z'),
           parcela: { idPropietario: 'u1' },
@@ -40,7 +48,62 @@ describe('ResultadoImpactoController', () => {
       expect(resultadoImpactoService.findOne).toHaveBeenCalledWith({
         id: 'r1',
       });
-      expect(result).toEqual({ data: resultado });
+      // Lo guardado no cambia; se añade la forma común (v1 → cuatro etapas)
+      expect(result).toEqual({
+        data: {
+          ...(resultado as object),
+          versionDatos: 1,
+          impactoEtapas: {
+            etapas: [
+              {
+                clave: 'impacto_pesticidas',
+                nombre: null,
+                impactos: [{ category: 'GWP', amount: 2, unit: 'kg' }],
+              },
+              { clave: 'impacto_fertilizantes', nombre: null, impactos: [] },
+              { clave: 'impacto_sistema_riego', nombre: null, impactos: [] },
+              { clave: 'impacto_manejo_cultivo', nombre: null, impactos: [] },
+            ],
+            total: [{ category: 'GWP', amount: 2, unit: 'kg' }],
+          },
+        },
+      });
+    });
+
+    it('returns the free stages of a v2 result with their names', async () => {
+      const user = { sub: 'u1', email: 'test@example.com' };
+      resultadoImpactoService.findOne.mockResolvedValue({
+        id: 'r2',
+        datos: {
+          versionResultado: 2,
+          categorias: [
+            {
+              clave: 'riego',
+              nombre: 'Riego',
+              impactos: [{ category: 'GWP', amount: 1, unit: 'kg' }],
+            },
+          ],
+          total: [{ category: 'GWP', amount: 1, unit: 'kg' }],
+        },
+        cultivo: {
+          fechaInicioCampania: new Date('2024-03-01T00:00:00.000Z'),
+          parcela: { idPropietario: 'u1' },
+        },
+      } as never);
+
+      const { data } = await controller.getById(user, 'r2');
+
+      expect(data.versionDatos).toBe(2);
+      expect(data.impactoEtapas).toEqual({
+        etapas: [
+          {
+            clave: 'riego',
+            nombre: 'Riego',
+            impactos: [{ category: 'GWP', amount: 1, unit: 'kg' }],
+          },
+        ],
+        total: [{ category: 'GWP', amount: 1, unit: 'kg' }],
+      });
     });
 
     it('throws NotFoundException when result does not exist', async () => {
@@ -82,7 +145,7 @@ describe('ResultadoImpactoController', () => {
           acceso([2022, 2023]),
         );
 
-        await expect(controller.getById(user, 'r1')).resolves.toEqual({
+        await expect(controller.getById(user, 'r1')).resolves.toMatchObject({
           data: resultado,
         });
         expect(accesoService.getAccesoOrganizacion).toHaveBeenCalledWith(

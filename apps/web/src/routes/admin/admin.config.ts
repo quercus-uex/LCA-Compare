@@ -243,8 +243,8 @@ export const CONFIG: Record<Entity, EntityConfig> = {
       { name: 'fechaInicioCampania', labelKey: 'admin.fields.fechaInicioCampania', type: 'date', required: true },
       { name: 'ciclo', labelKey: 'admin.fields.cicloDias', type: 'number', required: true, step: '1' },
       { name: 'superficieCultivada', labelKey: 'admin.fields.superficieHa', type: 'number', required: true, step: 'any' },
-      { name: 'produccion', labelKey: 'admin.fields.produccionTHa', type: 'number', required: true, step: 'any' },
-      { name: 'consumoAgua', labelKey: 'admin.fields.consumoAguaLHa', type: 'number', required: true, step: 'any' },
+      { name: 'produccion', labelKey: 'admin.fields.produccionKg', type: 'number', required: true, step: 'any' },
+      { name: 'consumoAgua', labelKey: 'admin.fields.consumoAguaM3', type: 'number', required: true, step: 'any' },
     ],
   },
   organizaciones: {

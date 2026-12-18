@@ -492,9 +492,9 @@ export const es = {
       superficieCultivada: 'Superficie',
       superficieHa: 'Superficie cultivada (ha)',
       produccion: 'Producción',
-      produccionTHa: 'Producción (t/ha)',
+      produccionKg: 'Producción (kg)',
       consumoAgua: 'Consumo de agua',
-      consumoAguaLHa: 'Consumo de agua (L/ha)',
+      consumoAguaM3: 'Consumo de agua (m³)',
       ciclo: 'Ciclo',
       cicloDias: 'Ciclo (días)',
       uuidOpenLca: 'UUID en openLCA',
@@ -740,7 +740,8 @@ export const es = {
       },
       transfer: {
         title: 'Transferir la administración',
-        description: 'Solo a miembros con alguna campaña aceptada. Dejarás de administrarla y de ver sus datos.',
+        description:
+          'Solo a miembros con alguna campaña aceptada. Dejarás de administrarla y de ver los datos de sus miembros; las campañas que aportabas seguirán compartidas con ella.',
         label: 'Nuevo administrador',
         placeholder: 'Elige un miembro',
         none: 'Ningún miembro tiene campañas aceptadas todavía.',

@@ -1,4 +1,6 @@
-// Capturas de LCA Compare para la documentación (apps/docs/static/img/acv-compare/).
+// Capturas de LCA Compare para la documentación, que vive en el repositorio lca-stack:
+// las escribe en <DOCS_DIR>/static/img/lca-compare/, con DOCS_DIR por defecto en
+// ../lca-stack/docs (un clon de lca-stack junto a este repositorio).
 //
 // Rehace cada imagen desde la aplicación en marcha, con el mismo encuadre: la vista
 // completa o una parte de ella, con los controles que cita el manual señalados con un
@@ -20,7 +22,7 @@
 // Revisa las imágenes antes de publicarlas: muestran los datos de la cuenta usada.
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -32,7 +34,11 @@ const { chromium } = createRequire(join(ROOT, 'apps/server/package.json'))('play
 
 const WEB = process.env.SHOTS_WEB_URL ?? 'http://localhost:5173';
 const API = process.env.SHOTS_API_URL ?? 'http://localhost:8000';
-const OUT = join(ROOT, 'apps/docs/static/img/acv-compare');
+const DOCS_DIR = resolve(ROOT, process.env.DOCS_DIR ?? '../lca-stack/docs');
+const OUT = join(DOCS_DIR, 'static/img/lca-compare');
+if (!existsSync(OUT)) {
+  throw new Error(`No existe ${OUT}: clona lca-stack junto a este repositorio o define DOCS_DIR`);
+}
 
 const DESKTOP = { width: 1280, height: 720 };
 const WIDE = { width: 1440, height: 900 };

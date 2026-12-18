@@ -6,7 +6,7 @@
 - Backend is NestJS in `apps/server`; real entrypoints are `src/main.ts` and `src/app.module.ts`.
 - Frontend is React 19/Vite in `apps/web`; routes are declared in `src/App.tsx` (route components under `src/routes/`), providers in `src/main.tsx`, API base is `API_BASE_URL = '/api'` in `src/common/constants.ts`.
 - Frontend UI strings live in `apps/web/src/i18n/locales/{es,en,pt}.ts`; add new keys to all three or the UI falls back inconsistently.
-- Docs is a Docusaurus 3 app in `apps/docs`; locales are `es` (default), `en`, and `pt`, and Lunr search covers all three. Translations mirror `apps/docs/docs/` under `apps/docs/i18n/<locale>/docusaurus-plugin-content-docs/current/`; keep the three locales in sync when editing docs.
+- The user docs (Docusaurus, `es`/`en`/`pt`) live in the separate `quercus-uex/lca-stack` repository (`docs/`, usually cloned next to this one as `../lca-stack`), not here. Their LCA-Compare section is `docs/lca-compare/` (renamed from `acv-compare`). When a change here alters behaviour, configuration or deployment, update those docs in all three locales.
 - `packages/common` is a real TypeScript package; backend/frontend import shared DTOs/constants from subpath exports such as `common/impact`, `common/compare`, and `common/api`.
 - `.opencode/`, `opencode.json`, and `.agents/` are OpenCode config, not app code; load the `customize-opencode` skill before editing them.
 
@@ -15,7 +15,7 @@
 ```bash
 pnpm install
 pnpm dev                  # turbo dev across apps, TUI
-pnpm build                # turbo build across common/server/web/docs
+pnpm build                # turbo build across common/server/web
 pnpm lint                 # turbo lint
 ```
 
@@ -31,13 +31,10 @@ pnpm --filter server test:cov     # backend coverage
 pnpm web:dev                      # Vite --host
 pnpm web:build                    # tsc -b then vite build
 pnpm web:lint                     # eslint .
-pnpm docs:dev                     # Docusaurus --host 0.0.0.0
-pnpm docs:build
-pnpm docs:typecheck
 ```
 
 - To run one backend spec, use Jest after the filter, e.g. `pnpm --filter server test -- stats.service.spec.ts`.
-- Only `apps/server` has tests; `web` and `docs` have no test scripts.
+- Only `apps/server` has tests; `web` has no test script.
 - Clean backend verification needs `pnpm --filter common build` before server tests/build, and `pnpm server:prisma:generate` before anything that imports `src/generated/prisma`.
 
 ## Prisma And Database
@@ -68,7 +65,7 @@ pnpm docs:typecheck
 - DaisyUI 5 is configured in CSS via `@plugin "daisyui"` and the custom `acv` theme in `apps/web/src/index.css`.
 - Shared UI components live in `apps/web/src/components/ui` (catalog route `/dev/ui`, dev builds only). ESLint `no-restricted-syntax` rejects DaisyUI component classes covered by the library outside that folder.
 - `pnpm screenshots` (`utils/responsive-screenshots.mjs`) captures every view at mobile/tablet/desktop sizes into `utils/screenshots/` (gitignored); it needs web and backend running plus `SHOTS_EMAIL`/`SHOTS_PASSWORD`.
-- `pnpm docs:screenshots` (`utils/docs-screenshots.mjs`) regenerates the LCA Compare images in `apps/docs/static/img/acv-compare/` (same requirements, plus `pdftoppm`), with the numbered red markers the user manual (`apps/docs/docs/acv-compare/uso/`) cites; organization shots are skipped unless the account administers an organization with members and has a pending access request; the ER diagram is hand-maintained in `utils/docs-er.html` from the Prisma schema. Review the images before committing: they show the account's data.
+- `pnpm docs:screenshots` (`utils/docs-screenshots.mjs`) regenerates the LCA Compare images in lca-stack's `docs/static/img/lca-compare/` (`DOCS_DIR`, default `../lca-stack/docs`; same requirements, plus `pdftoppm`), with the numbered red markers the user manual (`docs/lca-compare/uso/` in lca-stack) cites; organization shots are skipped unless the account administers an organization with members and has a pending access request; the ER diagram is hand-maintained in `utils/docs-er.html` from the Prisma schema. Review the images before committing: they show the account's data.
 - `apps/web/tsconfig.app.json` is strict and enables `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax`, `erasableSyntaxOnly`, `noUncheckedSideEffectImports`, `noImplicitOverride`, and `noUncheckedIndexedAccess` (the last makes `arr[i]`/`obj[k]` return `T | undefined`, so index reads need null guards).
 - Production Nginx (`apps/web/nginx.conf`, rendered as an envsubst template) proxies `/api/` to `lca-compare-backend:3000/` (except `/api/capture`, blocked with 403 because the v1 ingest is only accepted inside the Docker network; `/api/ingesta/` has its own block with `client_max_body_size 32m` for the v2 ingest from LCA-Capture). It has no routes to LCA-Bridge: `/calc`, `CALC_API_KEY` and the Uptime Kuma vhost were removed.
 - The backend upstream uses `server <name> resolve` with Docker's DNS (`resolver 127.0.0.11`), so nginx starts even if the backend is missing (502) and follows IP changes when a service is recreated; this needs nginx >= 1.27.3 (`nginx:alpine`).

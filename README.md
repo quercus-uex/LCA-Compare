@@ -86,7 +86,9 @@ The system also communicates with:
 - **OpenRouter** for AI-assisted capabilities
 
 ### Documentation
-The user documentation is a Docusaurus 3 site in `apps/docs`, available in Spanish (default), English and Portuguese.
+The user documentation (Spanish, English and Portuguese) lives in the
+[lca-stack](https://github.com/quercus-uex/lca-stack) repository and is published at
+<https://lca-stack-docs.netlify.app>.
 
 ## Environment variables
 
@@ -107,7 +109,6 @@ The local backend reads its variables from `.env` (see `.env.example`):
 | `DEFAULT_IMPACT_METHOD_UUID` | UUID of the default impact method (EF 3.1) |
 | `CAPTURE_INGESTA_API_KEY` | Key LCA-Capture sends in `x-api-key` to `PUT /ingesta/capture/:exportacionId` (optional: without it the ingest answers 503 `INGESTA_NO_CONFIGURADA`) |
 | `PORT` | Backend port; use `8000` in development for the Vite proxy (`3000` is the Nest and container default) |
-| `LCA_CAPTURE_CLIENT_ID` / `LCA_CAPTURE_CLIENT_SECRET` | DTAgro LCA API credentials (only needed to regenerate the documentation PDFs) |
 
 ### Production
 The deployment reads its variables from the `.env` next to `compose.yaml` (see `deploy/.env.example`). `DATABASE_URL` is
@@ -143,7 +144,6 @@ pnpm server:prisma:migrate:deploy   # creates the schema and loads the initial d
 
 pnpm server:dev
 pnpm web:dev
-pnpm docs:dev
 ```
 
 Schema changes are made through migrations (`pnpm server:prisma:migrate:dev`), never with `prisma db push`.
@@ -267,14 +267,13 @@ By default the web app is mapped to port 80. The API is available under the `/ap
 │   ├── server/             # NestJS backend
 │   │   ├── src/
 │   │   └── prisma/         # Prisma schema and migrations (including initial data)
-│   ├── web/                # React frontend
-│   │   └── src/
-│   └── docs/               # Docusaurus documentation
+│   └── web/                # React frontend
+│       └── src/
 ├── packages/
 │   └── common/             # DTOs, types and constants shared via subpath exports
 ├── deploy/                 # Production compose.yaml, backup.sh, deploy.sh and .env.example
 │   └── demo/               # Temporary demo instance (compose.yaml and demo.sh)
-├── utils/                  # Development tools (`pnpm screenshots`, `pnpm docs:screenshots`)
+├── utils/                  # Development tools (`pnpm screenshots`, `pnpm docs:screenshots` for lca-stack)
 ├── pnpm-workspace.yaml     # pnpm workspace
 ├── turbo.json              # Turborepo pipeline
 └── docker-compose.yaml     # Development database

@@ -19,9 +19,6 @@
     "web:dev": "pnpm --filter web dev",
     "web:build": "pnpm --filter web build",
     "web:lint": "pnpm --filter web lint",
-    "docs:dev": "pnpm --filter docs start",
-    "docs:build": "pnpm --filter docs build",
-    "docs:typecheck": "pnpm --filter docs typecheck",
     "screenshots": "node utils/responsive-screenshots.mjs",
     "docs:screenshots": "node utils/docs-screenshots.mjs"
   },

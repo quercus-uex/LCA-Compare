@@ -9,7 +9,6 @@ RUN corepack enable
 COPY package.json pnpm-workspace.yaml turbo.json pnpm-lock.yaml ./
 COPY apps/web/package.json ./apps/web/package.json
 COPY apps/server/package.json ./apps/server/package.json
-COPY apps/docs/package.json ./apps/docs/package.json
 COPY packages/common/package.json ./packages/common/package.json
 
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \

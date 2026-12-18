@@ -1,6 +1,7 @@
 import {
   condicionIdentificador,
   datosCultivo,
+  datosResultadoV2,
   metadatosParcela,
   parseFecha,
   tipoCultivo,
@@ -103,5 +104,50 @@ describe('ingesta.conversion', () => {
     expect(parseFecha('2025-02-30')).toBeNull();
     expect(parseFecha('2025-13-01')).toBeNull();
     expect(parseFecha('2024-02-29')).toEqual(new Date(Date.UTC(2024, 1, 29)));
+  });
+
+  describe('datosResultadoV2', () => {
+    const resultado = (cantidad: number) =>
+      ({
+        versionResultado: 2,
+        plantilla: { cultivo: 'olivo', revision: 4, huella: 'a'.repeat(64) },
+        encuesta: { id: 'e1', revision: 1 },
+        exportacionId: 'x1',
+        unidadFuncional: { cantidad, unidad: 'kg' },
+        categorias: [
+          {
+            clave: 'riego',
+            nombre: 'Riego',
+            impactos: [
+              { category: 'Climate change', amount: 250, unit: 'kg CO2-Eq' },
+            ],
+          },
+        ],
+        total: [{ category: 'Climate change', amount: 500, unit: 'kg CO2-Eq' }],
+        avisos: ['a'],
+        inventario: [{ linea: 'n' }],
+      }) as never;
+
+    it('stores the impacts as they come when they are per kg, without inventory or warnings', () => {
+      const datos = datosResultadoV2(resultado(1));
+
+      expect(datos.unidadFuncional).toEqual({ cantidad: 1, unidad: 'kg' });
+      expect(datos.categorias[0].impactos[0].amount).toBe(250);
+      expect(datos.total[0].amount).toBe(500);
+      expect(datos).not.toHaveProperty('inventario');
+      expect(datos).not.toHaveProperty('avisos');
+    });
+
+    it('brings a result calculated for another amount of product down to 1 kg', () => {
+      const datos = datosResultadoV2(resultado(1000));
+
+      expect(datos.unidadFuncional).toEqual({ cantidad: 1, unidad: 'kg' });
+      expect(datos.categorias[0].impactos[0]).toEqual({
+        category: 'Climate change',
+        amount: 0.25,
+        unit: 'kg CO2-Eq',
+      });
+      expect(datos.total[0].amount).toBe(0.5);
+    });
   });
 });

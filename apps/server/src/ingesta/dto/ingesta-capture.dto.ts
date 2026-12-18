@@ -17,6 +17,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { UNIDAD_FUNCIONAL } from '../ingesta.conversion';
 
 /**
  * Cuerpo de `PUT /ingesta/capture/:exportacionId` (versión 1 del envío de
@@ -206,13 +207,13 @@ class PlantillaRefDto {
 }
 
 class UnidadFuncionalDto {
+  /** kg de producto del cálculo; los impactos se llevan a 1 kg al guardar */
   @IsNumber({ allowNaN: false, allowInfinity: false })
   @IsPositive()
   cantidad: number;
 
-  @IsString()
-  @IsNotEmpty()
-  unidad: string;
+  @IsIn([UNIDAD_FUNCIONAL])
+  unidad: typeof UNIDAD_FUNCIONAL;
 }
 
 class MetodoIngestaDto {

@@ -333,6 +333,10 @@ describe('IngestaCaptureDto', () => {
       (c: any) => delete c.resultado.categorias[0].impactos[0].amount,
     ],
     ['another result version', (c: any) => (c.resultado.versionResultado = 1)],
+    [
+      'a functional unit other than kg',
+      (c: any) => (c.resultado.unidadFuncional.unidad = 'ha'),
+    ],
     ['a bad e-mail', (c: any) => (c.propietario.email = 'no-es-correo')],
     ['a non-UUID exportacionId', (c: any) => (c.exportacionId = '123')],
   ])('rejects %s', (_name, cambiar) => {

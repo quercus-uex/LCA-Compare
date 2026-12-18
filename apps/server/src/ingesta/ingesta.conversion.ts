@@ -10,6 +10,12 @@ import type {
 } from './dto/ingesta-capture.dto';
 
 /**
+ * Compare compara siempre por kg de producto, así que solo admite resultados
+ * con esa unidad funcional (la que usa LCA-Bridge).
+ */
+export const UNIDAD_FUNCIONAL = 'kg';
+
+/**
  * Tipo de cultivo de Compare (`Cultivo.tipo`, el valor que la web reconoce con
  * su icono y su traducción) para cada código de cultivo de LCA-Capture. Un
  * código que no está aquí guarda el nombre que llega.
@@ -136,8 +142,19 @@ export function huellaCuerpo(cuerpo: unknown): string {
  * Lo que se guarda en `ResultadoImpacto.datos` (v2): el resultado de LCA-Bridge
  * sin el inventario ni los avisos, que Compare no usa y que harían pesadas las
  * medias y estadísticas (que leen `datos` de muchos resultados a la vez).
+ *
+ * Los impactos se guardan siempre por 1 kg de producto, que es como Compare
+ * los compara: si Bridge calculó para otra cantidad (`unidadFuncional.cantidad`),
+ * se dividen entre ella.
  */
 export function datosResultadoV2(resultado: IngestaCaptureDto['resultado']) {
+  const { cantidad } = resultado.unidadFuncional;
+  const impacto = (i: { category: string; amount: number; unit: string }) => ({
+    category: i.category,
+    amount: cantidad === 1 ? i.amount : i.amount / cantidad,
+    unit: i.unit,
+  });
+
   return {
     versionResultado: resultado.versionResultado,
     plantilla: {
@@ -150,10 +167,7 @@ export function datosResultadoV2(resultado: IngestaCaptureDto['resultado']) {
       revision: resultado.encuesta.revision,
     },
     exportacionId: resultado.exportacionId,
-    unidadFuncional: {
-      cantidad: resultado.unidadFuncional.cantidad,
-      unidad: resultado.unidadFuncional.unidad,
-    },
+    unidadFuncional: { cantidad: 1, unidad: UNIDAD_FUNCIONAL },
     ...(resultado.metodo && {
       metodo: { id: resultado.metodo.id, nombre: resultado.metodo.nombre },
     }),
@@ -165,9 +179,3 @@ export function datosResultadoV2(resultado: IngestaCaptureDto['resultado']) {
     total: resultado.total.map(impacto),
   };
 }
-
-const impacto = (i: { category: string; amount: number; unit: string }) => ({
-  category: i.category,
-  amount: i.amount,
-  unit: i.unit,
-});

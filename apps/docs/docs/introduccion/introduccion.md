@@ -30,11 +30,9 @@ estadísticas globales o dentro de una organización. Ver [Introducción a LCA-C
 
 ## Cómo interactúan
 
-LCA Bridge, el servidor IPC de openLCA y LCA-Compare se despliegan con el mismo Docker Compose y se comunican por su red
-interna:
+LCA Bridge (con el servidor IPC de openLCA) y LCA-Compare se despliegan por separado:
 
-1. Los datos de un cultivo llegan a **LCA Bridge** a través de `POST /calc`, la única ruta de LCA Bridge expuesta al
-   exterior (protegida con clave de API).
+1. Los datos de un cultivo llegan a **LCA Bridge**, que expone el cálculo protegido con clave de API.
 2. **LCA Bridge** calcula el impacto ambiental en **openLCA** y construye el resultado estructurado.
 3. LCA Bridge envía el resultado al endpoint `POST /capture` de **LCA-Compare**, que lo guarda en PostgreSQL asociado al
    usuario, la parcela y el cultivo, y crea el usuario y la parcela si no existen.

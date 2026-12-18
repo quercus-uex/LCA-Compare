@@ -1,6 +1,13 @@
-name: lca-platform
+name: lca-compare
 
 x-database-url: &database-url "postgres://${DB_USER:?falta DB_USER}:${DB_PASSWORD:?falta DB_PASSWORD}@db:5432/acv"
+
+# Logs de Docker con rotación (json-file no tiene límite por defecto)
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
 
 services:
   db:
@@ -12,10 +19,12 @@ services:
     volumes:
       - postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d acv"]
+      # Por TCP: el servidor temporal que inicializa una base de datos vacía solo escucha en el socket
+      test: ["CMD-SHELL", "pg_isready -h localhost -U $$POSTGRES_USER -d acv"]
       interval: 5s
       timeout: 5s
       retries: 30
+    logging: *logging
     restart: unless-stopped
 
   migrate:
@@ -27,6 +36,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    logging: *logging
     restart: "no"
 
   lca-compare-backend:
@@ -45,43 +55,24 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+    logging: *logging
     restart: unless-stopped
 
   lca-compare-frontend:
     image: ghcr.io/quercus-uex/lca-compare-frontend:${TAG:-main}
     ports:
       - "80:80"
-    environment:
-      CALC_API_KEY: ${CALC_API_KEY:?falta CALC_API_KEY}
-    volumes:
-      - ./logs/nginx:/var/log/nginx
     depends_on:
       - lca-compare-backend
+    logging: *logging
     restart: unless-stopped
 
-  lca-bridge:
-    image: ghcr.io/quercus-uex/lca-bridge:${TAG:-main}
-    environment:
-      OLCA_HOST: http://openlca-ipc
-      OLCA_PORT: "8080"
-      LCA_COMPARE_BASE_URL: http://lca-compare-backend:3000
-    depends_on:
-      - openlca-ipc
-    restart: unless-stopped
-
-  openlca-ipc:
-    image: ghcr.io/quercus-uex/openlca-ipc:${TAG:-main}
-    command: ["-db", "ecoinvent"]
-    volumes:
-      - ${OLCA_DATA_DIR:?falta OLCA_DATA_DIR}:/app/data
-    deploy:
-      resources:
-        limits:
-          cpus: "8"
-    restart: unless-stopped
-
+  # Imagen oficial de PostgreSQL (cliente 17, crond de busybox) con el script backup.sh,
+  # que se copia junto a este compose; sin imagen propia
   db-backup:
-    image: ghcr.io/quercus-uex/lca-compare-backup:${TAG:-main}
+    image: postgres:17-alpine
+    entrypoint: ["sh", "/opt/backup.sh"]
+    command: ["cron"]
     environment:
       POSTGRES_HOST: db
       POSTGRES_DB: acv
@@ -90,16 +81,20 @@ services:
       BACKUP_SCHEDULE: ${BACKUP_SCHEDULE:-0 3 * * *}
       BACKUP_S3_ENABLED: ${BACKUP_S3_ENABLED:-false}
       BACKUP_LOCAL_ENABLED: ${BACKUP_LOCAL_ENABLED:-true}
+      BACKUP_LOCAL_DAILY_DAYS: ${BACKUP_LOCAL_DAILY_DAYS:-8}
+      BACKUP_LOCAL_WEEKLY_DAYS: ${BACKUP_LOCAL_WEEKLY_DAYS:-29}
       S3_BUCKET: ${BACKUP_S3_BUCKET:-}
       S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
       AWS_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID:-}
       AWS_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY:-}
       AWS_DEFAULT_REGION: ${BACKUP_S3_REGION:-}
     volumes:
+      - ./backup.sh:/opt/backup.sh:ro
       - ${BACKUP_LOCAL_DIR:-./backups}:/backups
     depends_on:
       db:
         condition: service_healthy
+    logging: *logging
     restart: unless-stopped
 
 volumes:

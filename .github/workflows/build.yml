@@ -10,20 +10,34 @@ permissions:
   packages: write
 
 jobs:
+  # Lint y tests antes de publicar: sin ellos no se construye ninguna imagen
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter common build
+      - run: pnpm server:prisma:generate
+      - name: Lint server
+        run: pnpm --filter server exec eslint "{src,apps,libs}/**/*.ts"
+      - run: pnpm web:lint
+      - run: pnpm server:test
+
   build:
+    needs: checks
     runs-on: ubuntu-latest
     strategy:
       matrix:
         include:
           - image: lca-compare-backend
-            context: .
             dockerfile: apps/server/Dockerfile
           - image: lca-compare-frontend
-            context: .
             dockerfile: apps/web/Dockerfile
-          - image: lca-compare-backup
-            context: docker/backup
-            dockerfile: docker/backup/Dockerfile
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
@@ -36,6 +50,7 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ghcr.io/quercus-uex/${{ matrix.image }}
+          flavor: latest=false
           tags: |
             type=ref,event=branch
             type=sha
@@ -43,7 +58,7 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
       - uses: docker/build-push-action@v7
         with:
-          context: ${{ matrix.context }}
+          context: .
           file: ${{ matrix.dockerfile }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}

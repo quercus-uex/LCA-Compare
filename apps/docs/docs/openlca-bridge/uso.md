@@ -105,15 +105,9 @@ A LCA-Compare se envía `{ "metadatos": <metadatos de la entrada>, "resultado": 
 
 ## Integración con LCA-Compare
 
-En el compose de la plataforma, el resultado se envía a `POST /capture` de LCA-Compare, cuya URL base se configura
-con `LCA_COMPARE_BASE_URL`. Desde fuera, el cálculo se expone a través del proxy inverso Nginx del frontend de LCA
-Compare:
-
-| Ruta | Destino |
-|---|---|
-| `/calc` | `lca-bridge:3000/capture-acv` (exige la cabecera `x-api-key` con el valor de `CALC_API_KEY`) |
-
-`POST /capture-acv-coeficientes` no se expone a través de Nginx.
+El resultado se envía a `POST /capture` del backend de LCA-Compare, cuya URL base se configura con
+`LCA_COMPARE_BASE_URL`. LCA-Compare no expone el cálculo hacia fuera: si debe ser accesible, lo publica el despliegue
+de LCA Bridge (ver [Red y acceso](./despliegue.md#red-y-acceso)).
 
 ## Documentación interactiva (Swagger)
 
@@ -123,7 +117,7 @@ ejecutar peticiones de prueba. La especificación en JSON está en `/openapi.jso
 | Entorno | URL |
 |---|---|
 | Desarrollo local | `http://localhost:3000/docs` |
-| Producción (Docker) | No accesible desde fuera: el puerto 3000 no se publica y el cálculo se expone solo en `/calc` |
+| Producción (Docker) | Según el despliegue de LCA Bridge; el puerto 3000 no debe publicarse sin protección |
 
 Para probar el servicio, puede usarse como cuerpo el fichero `examples/example_in.json` del
 [repositorio de LCA Bridge](https://github.com/quercus-uex/LCA-Bridge/blob/main/examples/example_in.json).

@@ -23,9 +23,9 @@ A plataforma calcula, visualiza e compara a **Avaliação do Ciclo de Vida (ACV)
 
 ## Como Interagem
 
-O LCA Bridge, o servidor IPC do openLCA e o LCA-Compare são implantados com o mesmo Docker Compose e comunicam através da sua rede interna:
+O LCA Bridge (com o servidor IPC do openLCA) e o LCA-Compare são implantados separadamente:
 
-1. Os dados de uma cultura chegam ao **LCA Bridge** através de `POST /calc`, a única rota do LCA Bridge exposta ao exterior (protegida com chave de API).
+1. Os dados de uma cultura chegam ao **LCA Bridge**, que expõe o cálculo protegido com chave de API.
 2. O **LCA Bridge** calcula o impacto ambiental no **openLCA** e constrói o resultado estruturado.
 3. O LCA Bridge envia o resultado para o endpoint `POST /capture` do **LCA-Compare**, que o guarda em PostgreSQL associado ao utilizador, à parcela e à cultura, e cria o utilizador e a parcela se não existirem.
 4. O utilizador consulta os resultados, compara-os e gera relatórios a partir da interface web do **LCA-Compare**.

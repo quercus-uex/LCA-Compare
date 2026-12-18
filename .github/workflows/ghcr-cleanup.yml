@@ -1,0 +1,29 @@
+name: Clean up images
+on:
+  schedule:
+    - cron: '0 4 * * 1' # lunes, 04:00 UTC
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Solo mostrar lo que se borraría
+        type: boolean
+        default: true
+
+permissions:
+  packages: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      # Conserva las 10 imágenes sha-* más recientes y nunca borra las que llevan
+      # main o una versión (1.4, 1.4.0), aunque tengan también una etiqueta sha-*
+      - uses: dataaxiom/ghcr-cleanup-action@v1
+        with:
+          packages: lca-compare-backend,lca-compare-frontend
+          delete-tags: 'sha-*'
+          keep-n-tagged: 10
+          exclude-tags: 'main,*.*'
+          delete-untagged: true
+          delete-partial-images: true
+          dry-run: ${{ inputs.dry-run == true }}

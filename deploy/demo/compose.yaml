@@ -15,7 +15,8 @@ services:
     volumes:
       - postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d acv"]
+      # Por TCP: el servidor temporal que inicializa una base de datos vacía solo escucha en el socket
+      test: ["CMD-SHELL", "pg_isready -h localhost -U $$POSTGRES_USER -d acv"]
       interval: 5s
       timeout: 5s
       retries: 30

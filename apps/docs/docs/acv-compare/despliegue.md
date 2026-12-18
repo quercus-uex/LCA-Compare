@@ -5,37 +5,31 @@ sidebar_position: 2
 
 # Despliegue del servicio
 
-La plataforma completa (LCA-Compare, LCA Bridge, servidor IPC de openLCA y copias de seguridad) se despliega con un
-único archivo de Docker Compose, `deploy/compose.yaml`, del repositorio
-([https://github.com/quercus-uex/LCA-Compare](https://github.com/quercus-uex/LCA-Compare)). El compose usa imágenes ya
-publicadas en GitHub Container Registry (GHCR), por lo que no hace falta clonar el repositorio en el servidor.
+LCA-Compare (base de datos, backend, frontend y copias de seguridad) se despliega con el archivo de Docker Compose
+`deploy/compose.yaml` del repositorio ([https://github.com/quercus-uex/LCA-Compare](https://github.com/quercus-uex/LCA-Compare)),
+junto con el script de copias de seguridad `deploy/backup.sh`. El compose usa las imágenes publicadas en GitHub
+Container Registry (GHCR), que son públicas, así que en el servidor no hace falta clonar el repositorio ni iniciar
+sesión en GHCR. LCA Bridge, el servidor IPC de openLCA y LCA-Capture se despliegan aparte.
 
 ## Requisitos previos
 
-- Docker Engine con el plugin Compose.
-- Los datos de openLCA (base de datos `ecoinvent`) en un directorio del servidor. No se incluyen en la imagen por
-  licencia.
-- Si los paquetes de GHCR son privados, iniciar sesión una sola vez con un token *classic* con permiso
-  `read:packages`:
-
-```bash
-echo "$TOKEN" | docker login ghcr.io -u <usuario> --password-stdin
-```
+- En el servidor: Docker Engine con el plugin Compose.
+- En el equipo desde el que se despliega: un clon del repositorio y acceso por SSH al servidor.
 
 ## Variables de entorno
 
-Prepara un directorio con el compose y su archivo `.env`, partiendo de `deploy/compose.yaml` y `deploy/.env.example`:
+La primera vez, crea en el servidor el directorio del despliegue con su `.env`, partiendo de `deploy/.env.example`:
 
 ```bash
-mkdir ~/lca-platform && cd ~/lca-platform
-# copiar deploy/compose.yaml como compose.yaml y deploy/.env.example como .env
+mkdir ~/lca-compare && cd ~/lca-compare
+# copiar deploy/.env.example como .env
 chmod 600 .env
 ```
 
 A continuación, ajusta los valores del `.env`:
 
 ```sh
-TAG=main                                 # Etiqueta de todas las imágenes (ver «Actualización» antes de cambiarla)
+TAG=main                                 # Versión de las imágenes (X.Y.Z o main); la actualiza deploy/deploy.sh
 
 DB_USER=                                 # Usuario de la base de datos
 DB_PASSWORD=                             # Contraseña de la base de datos
@@ -46,15 +40,14 @@ MAILER_EMAIL=                            # Opcional. Email para envío de notifi
 MAILER_PASSWORD=                         # Opcional. Contraseña del email para notificaciones
 MAILER_HOST=                             # Opcional. Servidor SMTP; vacío para usar Gmail
 MAILER_PORT=587                          # Opcional. Puerto SMTP (465 usa TLS directo)
-CALC_API_KEY=                            # Clave de API que exige /calc en la cabecera x-api-key
 DEFAULT_IMPACT_METHOD_UUID=2f995579-06bd-4681-b07c-cee3b1805b0d  # Método de impacto por defecto (EF 3.1)
 CAPTURE_INGESTA_API_KEY=                 # Opcional. Clave que LCA-Capture envía en x-api-key a /api/ingesta/capture
-
-OLCA_DATA_DIR=/opt/openlca-data          # Directorio con los datos de openLCA
 
 BACKUP_SCHEDULE="0 3 * * *"              # Cron de las copias de seguridad
 BACKUP_LOCAL_ENABLED=true                # Guardar las copias en un directorio local de la máquina
 BACKUP_LOCAL_DIR=./backups               # Directorio local para las copias (montado en el contenedor como /backups)
+BACKUP_LOCAL_DAILY_DAYS=8                # Días que se conservan las copias locales diarias (0 = no borrar)
+BACKUP_LOCAL_WEEKLY_DAYS=29              # Días que se conservan las copias locales semanales (0 = no borrar)
 BACKUP_S3_ENABLED=false                  # Subir las copias al bucket S3
 BACKUP_S3_ENDPOINT=                      # Vacío para AWS S3; endpoint para proveedores S3-compatibles
 BACKUP_S3_REGION=eu-south-2              # Región del bucket de backups
@@ -66,8 +59,8 @@ BACKUP_S3_SECRET_ACCESS_KEY=             # Secret key del usuario IAM de backups
 El compose construye `DATABASE_URL` como `postgres://${DB_USER}:${DB_PASSWORD}@db:5432/acv`, por lo que no se
 define en el `.env`. Si falta alguna variable obligatoria, `docker compose` se detiene indicando cuál.
 
-Son obligatorias `DB_USER`, `DB_PASSWORD`, `JWT_SECRET`, `CALC_API_KEY` y `OLCA_DATA_DIR`. El correo (SMTP) y
-OpenRouter son opcionales y pueden dejarse vacíos:
+Son obligatorias `DB_USER`, `DB_PASSWORD` y `JWT_SECRET`. El correo (SMTP) y OpenRouter son opcionales y pueden
+dejarse vacíos:
 
 - Sin `MAILER_EMAIL` y `MAILER_PASSWORD` no se envía el correo con la contraseña a los usuarios que se crean al
   recibir sus primeros datos; la ingesta se guarda igualmente y el aviso queda en los logs del backend.
@@ -77,13 +70,24 @@ OpenRouter son opcionales y pueden dejarse vacíos:
 
 ## Despliegue
 
-Con el `.env` preparado, descarga las imágenes y levanta la plataforma:
+Con el `.env` preparado en el servidor, despliega desde tu equipo, en el clon del repositorio, indicando el servidor
+y la versión (una etiqueta git `vX.Y.Z`, sin la `v`, o `main`):
 
 ```bash
-docker compose pull
-docker compose up -d
-docker compose ps
+DEPLOY_HOST=usuario@servidor deploy/deploy.sh X.Y.Z
 ```
+
+El script `deploy/deploy.sh`:
+
+1. Toma `deploy/compose.yaml` y `deploy/backup.sh` de esa versión y los copia por SSH a `~/lca-compare` (otro
+   directorio con `DEPLOY_DIR`, relativo al home del servidor).
+2. Descarga las imágenes de esa versión. Si no existen en GHCR (por ejemplo, porque el workflow de publicación aún no
+   ha terminado), se detiene sin cambiar nada en el servidor.
+3. Fija `TAG` en el `.env` y ejecuta `docker compose up -d --remove-orphans`. Si falla, muestra las últimas líneas del
+   servicio `migrate`.
+4. Borra las imágenes que ya no se usan (`docker image prune -f`) y muestra el estado de los servicios.
+
+Solo despliega versiones que ya incluyen el script; las anteriores se despliegan a mano.
 
 Al arrancar, el servicio `migrate` espera a que la base de datos esté lista y ejecuta `prisma migrate deploy`. En una
 base de datos vacía crea el esquema (con la extensión PostGIS) y carga los datos iniciales: países, provincias,
@@ -92,7 +96,8 @@ backend no arranca hasta que `migrate` termina correctamente; si falla, revisa `
 
 ## Crear un usuario administrador
 
-Tras el primer arranque, da de alta el primer administrador con el script del backend, en un contenedor puntual:
+Tras el primer arranque, da de alta el primer administrador con el script del backend, en un contenedor puntual
+(en el servidor, desde `~/lca-compare`):
 
 ```bash
 docker compose run --rm lca-compare-backend node apps/server/dist/src/scripts/create-admin.js \
@@ -104,7 +109,7 @@ el mismo correo. Para hacerlo en local, consulta [Entorno de desarrollo](./desar
 
 ## Estructura del Docker Compose
 
-El archivo `deploy/compose.yaml` define el proyecto `lca-platform` con los siguientes servicios:
+El archivo `deploy/compose.yaml` define el proyecto `lca-compare` con los siguientes servicios:
 
 | Servicio | Imagen | Puerto | Función |
 |---|---|---|---|
@@ -112,86 +117,101 @@ El archivo `deploy/compose.yaml` define el proyecto `lca-platform` con los sigui
 | `migrate` | `ghcr.io/quercus-uex/lca-compare-backend` | — | Aplica las migraciones de Prisma y termina |
 | `lca-compare-backend` | `ghcr.io/quercus-uex/lca-compare-backend` | — | API REST (NestJS) |
 | `lca-compare-frontend` | `ghcr.io/quercus-uex/lca-compare-frontend` | 80→80 | SPA y proxy inverso (Nginx) |
-| `lca-bridge` | `ghcr.io/quercus-uex/lca-bridge` | — | Cálculo de ACV |
-| `openlca-ipc` | `ghcr.io/quercus-uex/openlca-ipc` | — | Servidor IPC de openLCA con los datos de `OLCA_DATA_DIR` |
-| `db-backup` | `ghcr.io/quercus-uex/lca-compare-backup` | — | Copias de seguridad de la base de datos |
+| `db-backup` | `postgres:17-alpine` | — | Copias de seguridad de la base de datos con `backup.sh` |
 
 ### Redes
 
-Todos los servicios comparten la red del proyecto, `lca-platform_default`, y se comunican por su nombre de servicio.
-Solo el frontend publica un puerto (80); la base de datos, el backend, LCA Bridge y openLCA no son accesibles desde
-fuera. Si necesitas acceder a PostgreSQL desde otra máquina, usa un túnel SSH.
+Todos los servicios comparten la red del proyecto, `lca-compare_default`, y se comunican por su nombre de servicio.
+Solo el frontend publica un puerto (80); la base de datos y el backend no son accesibles desde fuera. Si necesitas
+acceder a PostgreSQL desde otra máquina, usa un túnel SSH.
+
+### Logs
+
+Todos los servicios usan el driver `json-file` de Docker con rotación: como máximo 5 ficheros de 10 MB por
+contenedor. Nginx también escribe en la salida estándar, así que sus accesos se consultan con
+`docker compose logs lca-compare-frontend`.
 
 ### Proxy inverso (Nginx)
 
 El frontend se sirve con Nginx, que actúa como proxy inverso con el siguiente enrutamiento:
 
-| Host / ruta | Destino |
+| Ruta | Destino |
 |---|---|
 | `/api/` | `lca-compare-backend:3000` (API REST, se elimina el prefijo `/api`) |
 | `/api/ingesta/` | `lca-compare-backend:3000/ingesta/` (resultados enviados por LCA-Capture; el backend exige la cabecera `x-api-key` con el valor de `CAPTURE_INGESTA_API_KEY`; cuerpo de hasta 32 MB) |
-| `/api/capture` | Bloqueada (403). La ingesta de datos solo la hace LCA Bridge, directamente contra `lca-compare-backend:3000` por la red interna |
-| `/calc` | `lca-bridge:3000/capture-acv` (cálculo de ACV; exige la cabecera `x-api-key` con el valor de `CALC_API_KEY`, si no devuelve 401) |
+| `/api/capture` | Bloqueada (403). La ingesta v1 (`POST /capture`) solo se admite dentro de la red de Docker, directamente contra `lca-compare-backend:3000` |
 | `/` | SPA servida estáticamente (`index.html`) |
-| `quercusstatus.duckdns.org` | `uptime-kuma:3001` (Uptime Kuma) |
 
-Nginx usa upstreams con `resolve` y el DNS interno de Docker (`127.0.0.11`), con una caché DNS válida durante
-10 segundos (`valid=10s`). Así detecta los cambios de IP de los servicios al recrearse y actualiza sus destinos sin
-reiniciar Nginx. Si un servicio no está disponible, su ruta devuelve 502 sin impedir que Nginx arranque.
+Nginx usa un upstream con `resolve` y el DNS interno de Docker (`127.0.0.11`), con una caché DNS válida durante
+10 segundos (`valid=10s`). Así detecta los cambios de IP del backend al recrearse y actualiza su destino sin
+reiniciar Nginx. Si el backend no está disponible, `/api/` devuelve 502 sin impedir que Nginx arranque.
 Esta configuración requiere Nginx 1.27.3 o superior.
-
-## Uptime Kuma
-
-Uptime Kuma se ejecuta en el mismo servidor, pero fuera del compose. Se conecta a la red de la plataforma para que
-Nginx lo alcance como `uptime-kuma`, por lo que debe levantarse después del primer `docker compose up -d`:
-
-```bash
-docker run -d --name uptime-kuma --restart unless-stopped \
-  --network lca-platform_default -v uptime-kuma:/app/data louislam/uptime-kuma:1
-```
-
-Mientras Uptime Kuma esté conectado, `docker compose down` no puede borrar la red `lca-platform_default`: avisa y deja
-el resto de servicios parados. `docker compose up -d` reutiliza la red sin problema.
-
-Para actualizarlo, ejecuta `docker pull louislam/uptime-kuma:1` y `docker rm -f uptime-kuma`, y repite el
-`docker run` anterior.
 
 ## CI/CD
 
-El workflow `.github/workflows/build.yml` construye y publica en GHCR las imágenes `lca-compare-backend`,
-`lca-compare-frontend` y `lca-compare-backup`. Se ejecuta en cada push a `main`, con las etiquetas `main` y
-`sha-<hash>`; en cada etiqueta git `vX.Y.Z`, con `X.Y.Z`, `X.Y` y `sha-<hash>`; y manualmente desde GitHub. El
-repositorio de LCA Bridge tiene un workflow equivalente que publica `lca-bridge` y `openlca-ipc`, solo con `main` y
-`sha-<hash>`.
+El workflow `.github/workflows/build.yml` construye y publica en GHCR las imágenes `lca-compare-backend` y
+`lca-compare-frontend`. Antes, el job `checks` ejecuta el lint del backend y del frontend y los tests del backend; si
+fallan, no se publica nada. Se ejecuta en cada push a `main`, con las etiquetas `main` y `sha-<hash>`; en cada etiqueta
+git `vX.Y.Z`, con `X.Y.Z`, `X.Y` y `sha-<hash>`; y manualmente desde GitHub. No se publica la etiqueta `latest`.
 
-GitHub Actions no se conecta al servidor, por lo que el despliegue es manual.
+El workflow `.github/workflows/ghcr-cleanup.yml` borra cada lunes las imágenes `sha-*` antiguas de ambos paquetes:
+conserva las 10 más recientes y nunca borra las que llevan `main` o una versión. También borra las imágenes sin
+etiqueta. Lanzado a mano, por defecto solo
+muestra lo que borraría (*dry-run*). Si falla por permisos, da al repositorio el rol *Admin* en la configuración de
+cada paquete (*Package settings → Manage Actions access*).
+
+GitHub Actions no se conecta al servidor: el despliegue se lanza con `deploy/deploy.sh`.
 
 ## Actualización
 
-Una vez publicadas las imágenes nuevas, actualiza el servidor:
+Cuando el workflow haya publicado las imágenes de la nueva versión, despliégala con el mismo comando:
 
 ```bash
-# desde el equipo local, solo si ha cambiado deploy/compose.yaml
-scp deploy/compose.yaml <usuario>@<servidor>:~/lca-platform/compose.yaml
-
-# en el servidor
-cd ~/lca-platform
-docker compose pull
-docker compose up -d --remove-orphans
-docker image prune -f
+DEPLOY_HOST=usuario@servidor deploy/deploy.sh X.Y.Z
 ```
 
-Para actualizar solo LCA Bridge:
+Para volver a una versión anterior, lanza el script con esa versión. Las migraciones de base de datos ya aplicadas no
+se deshacen.
+
+### Migración desde el proyecto `lca-platform`
+
+Hasta la versión 1.4.0 el compose desplegaba, como proyecto `lca-platform` en `~/lca-platform`, también LCA Bridge y
+openLCA, y Uptime Kuma corría a su lado. Ahora el proyecto se llama `lca-compare` y su volumen de datos,
+`lca-compare_postgres`. Para pasar un servidor existente, una sola vez:
 
 ```bash
-docker compose pull lca-bridge openlca-ipc
-docker compose up -d lca-bridge openlca-ipc
+# 1. En el servidor: parar el proyecto antiguo (su volumen de datos se conserva)
+docker rm -f uptime-kuma
+cd ~/lca-platform && docker compose down
+
+# 2. Directorio nuevo con el .env (quita CALC_API_KEY y OLCA_DATA_DIR) y las copias locales
+mkdir ~/lca-compare
+cp ~/lca-platform/.env ~/lca-compare/.env
+mv ~/lca-platform/backups ~/lca-compare/backups
+
+# 3. Desde tu equipo, en el clon con la versión nueva
+scp deploy/compose.yaml deploy/backup.sh usuario@servidor:lca-compare/
+
+# 4. En el servidor: crear el volumen nuevo y copiar en él los datos
+cd ~/lca-compare
+docker compose create db
+docker run --rm -v lca-platform_postgres:/origen:ro -v lca-compare_postgres:/destino alpine cp -a /origen/. /destino/
+
+# 5. Desde tu equipo: desplegar
+DEPLOY_HOST=usuario@servidor deploy/deploy.sh X.Y.Z
 ```
 
-`TAG` se aplica a todas las imágenes del compose, también a `lca-bridge` y `openlca-ipc`. Para fijar una versión de LCA
-Compare (`TAG=X.Y.Z` o `TAG=sha-<hash>`) esa etiqueta tiene que existir también en las imágenes de LCA Bridge; si no,
-`docker compose pull` falla. Las migraciones de base de datos ya aplicadas no se deshacen al volver a una versión
-anterior.
+:::warning
+El paso 1 para también LCA Bridge y openLCA, que dejan de formar parte de este compose: quedan parados hasta que se
+desplieguen por su cuenta.
+:::
+
+Cuando compruebes que la aplicación muestra los datos, borra lo antiguo:
+
+```bash
+docker volume rm lca-platform_postgres uptime-kuma
+rm -r ~/lca-platform
+```
 
 ## Copias de seguridad
 
@@ -210,10 +230,14 @@ Si ambos destinos están activos, el volcado se genera una sola vez y se escribe
 copia se sube en streaming, sin ocupar disco en el servidor.
 
 La retención de las copias en S3 la aplican las lifecycle rules del bucket (7 diarias y 4 semanales). Las copias
-locales no se rotan automáticamente; hay que purgar `BACKUP_LOCAL_DIR` por otros medios (cron, logrotate...).
+locales las purga el propio script tras cada copia: borra las diarias con más de `BACKUP_LOCAL_DAILY_DAYS` días (8
+por defecto) y las semanales con más de `BACKUP_LOCAL_WEEKLY_DAYS` (29 por defecto), la misma retención que en S3. Con
+`0` no se borran.
 
-La imagen se construye desde `docker/backup/` (cliente de PostgreSQL 17 + AWS CLI + cron) y expone el comando
-`backup`, el mismo que ejecuta el cron.
+El servicio no usa una imagen propia: es la imagen oficial `postgres:17-alpine` (cliente de PostgreSQL 17 y cron de
+busybox) con el script `backup.sh`, que `deploy/deploy.sh` copia junto al compose y se monta en `/opt/backup.sh`. La
+imagen no incluye AWS CLI: si `BACKUP_S3_ENABLED=true`, el script la instala con `apk` al arrancar el contenedor, por
+lo que necesita salida a internet. El contenedor expone el comando `backup`, el mismo que ejecuta el cron.
 
 ### Configuración previa en AWS
 
@@ -331,9 +355,9 @@ las migraciones posteriores a la copia.
 ## Instancia de demostración
 
 `deploy/demo/` contiene una instancia temporal de LCA-Compare para presentaciones: base de datos, backend y frontend
-(sin LCA Bridge, openLCA ni copias de seguridad), con datos sintéticos. Usa las mismas imágenes de GHCR que producción
+(sin copias de seguridad), con datos sintéticos. Usa las mismas imágenes de GHCR que producción
 (por defecto la versión fijada en `deploy/demo/compose.yaml`) y es un proyecto Compose aparte, `lca-compare-demo`, por
-lo que puede convivir con la plataforma.
+lo que puede convivir con la instancia de producción.
 
 ```bash
 cd deploy/demo
@@ -360,7 +384,4 @@ curl http://localhost/
 
 # API REST (documentación Swagger)
 curl http://localhost/api/docs/
-
-# Cálculo de ACV sin clave de API (debe devolver 401)
-curl -i -X POST http://localhost/calc
 ```

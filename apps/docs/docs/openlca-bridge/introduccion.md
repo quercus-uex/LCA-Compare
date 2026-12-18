@@ -11,9 +11,8 @@ exportados por LCA Capture, calcula su impacto ambiental en openLCA a través de
 [servidor IPC de openLCA](https://github.com/GreenDelta/olca-ipc-container) y envía el resultado a
 [LCA-Compare](https://github.com/quercus-uex/LCA-Compare) para su visualización y comparativa.
 
-LCA Bridge, el servidor IPC de openLCA y LCA-Compare se despliegan en el mismo Docker Compose
-(`deploy/compose.yaml`) y se comunican por su red interna. El flujo de datos es: LCA Capture → LCA Bridge (cálculo)
-→ LCA-Compare (persistencia y visualización).
+LCA Bridge y el servidor IPC de openLCA se despliegan aparte de LCA-Compare (ver [Despliegue](./despliegue.md)). El
+flujo de datos es: LCA Capture → LCA Bridge (cálculo) → LCA-Compare (persistencia y visualización).
 
 ## Funcionalidades
 

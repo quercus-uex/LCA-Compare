@@ -7,7 +7,7 @@ sidebar_position: 1
 
 **LCA Bridge** is a Python 3.12 microservice built with FastAPI that connects the LCA Capture platform to openLCA, the Life Cycle Assessment calculation engine. It receives crop data exported by LCA Capture, calculates its environmental impact in openLCA through the [openLCA IPC server](https://github.com/GreenDelta/olca-ipc-container), and sends the result to [LCA-Compare](https://github.com/quercus-uex/LCA-Compare) for visualization and comparison.
 
-LCA Bridge, the openLCA IPC server, and LCA-Compare are deployed with the same Docker Compose file (`deploy/compose.yaml`) and communicate through its internal network. The data flow is: LCA Capture → LCA Bridge (calculation) → LCA-Compare (persistence and visualization).
+LCA Bridge and the openLCA IPC server are deployed separately from LCA-Compare (see [Deployment](./despliegue.md)). The data flow is: LCA Capture → LCA Bridge (calculation) → LCA-Compare (persistence and visualization).
 
 ## Features
 

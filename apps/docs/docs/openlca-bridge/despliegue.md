@@ -5,23 +5,21 @@ sidebar_position: 2
 
 # Despliegue del servicio
 
-En producción, LCA Bridge y el [servidor IPC de openLCA](https://github.com/GreenDelta/olca-ipc-container) se despliegan
-junto a LCA-Compare con el compose de la plataforma (`deploy/compose.yaml` del repositorio
-[LCA-Compare](https://github.com/quercus-uex/LCA-Compare)), usando las imágenes `ghcr.io/quercus-uex/lca-bridge` y
-`ghcr.io/quercus-uex/openlca-ipc`. Los pasos generales (preparación del servidor, `.env`, arranque y actualización)
-están en [Despliegue de ACV Compare](../acv-compare/despliegue.md).
+LCA Bridge y el [servidor IPC de openLCA](https://github.com/GreenDelta/olca-ipc-container) se despliegan aparte de
+LCA-Compare, con las imágenes `ghcr.io/quercus-uex/lca-bridge` y `ghcr.io/quercus-uex/openlca-ipc`. El compose de
+LCA-Compare (`deploy/compose.yaml`) no los incluye.
 
 ## Requisitos previos
 
 - La base de datos de openLCA con los procesos necesarios ya definidos. No se incluye en la imagen por licencia.
-- El `.env` de la plataforma con `OLCA_DATA_DIR` apuntando al directorio que contiene esa base de datos.
+- Acceso desde LCA Bridge al backend de LCA-Compare para enviarle los resultados (ver [Red y acceso](#red-y-acceso)).
 
 ## Datos de openLCA
 
-El servidor IPC de openLCA utiliza la base de datos para ejecutar los cálculos de impacto ambiental. El directorio
-`OLCA_DATA_DIR` del servidor se monta en el contenedor `openlca-ipc` como `/app/data`, y el servicio arranca con
-`-db ecoinvent`, por lo que la base de datos debe estar en `<OLCA_DATA_DIR>/databases/ecoinvent`. A continuación se
-muestra la estructura del volumen:
+El servidor IPC de openLCA utiliza la base de datos para ejecutar los cálculos de impacto ambiental. El directorio de
+datos del servidor se monta en el contenedor `openlca-ipc` como `/app/data`, y el servicio se arranca con
+`-db ecoinvent`, por lo que la base de datos debe estar en `<directorio de datos>/databases/ecoinvent`. A continuación
+se muestra la estructura del volumen:
 
 <p align="center">
     <img src="/img/openlca-bridge/volumen-olca-ipc.png" alt="Gráfico volumen openLCA" width="400"/>
@@ -35,40 +33,29 @@ del servidor IPC de openLCA. No tiene relación con el código Python de LCA Bri
 ## Variables de entorno
 
 El servicio lee su configuración de las siguientes variables de entorno (también de un fichero `.env` en la raíz del
-repositorio). En producción, `deploy/compose.yaml` define las tres primeras y el resto toma su valor por defecto:
+repositorio):
 
-| Variable | Valor por defecto | Valor en producción | Descripción |
-|---|---|---|---|
-| `OLCA_HOST` | `localhost` | `http://openlca-ipc` | Host del servidor IPC de openLCA, con o sin esquema (`localhost` o `http://localhost`) |
-| `OLCA_PORT` | `8080` | `8080` | Puerto del servidor IPC de openLCA |
-| `LCA_COMPARE_BASE_URL` | `http://127.0.0.1:8000` | `http://lca-compare-backend:3000` | URL base de LCA-Compare para enviar los resultados |
-| `IMPACT_METHOD_UUID` | `20629e27-b863-4fbe-bbc2-082d3eefd1e5` | *(por defecto)* | UUID del método de impacto en openLCA (EF 3.1) |
-| `CALCULATION_AMOUNT` | `1` | *(por defecto)* | Cantidad de producto, en kg, para la que se calculan los impactos: con `1`, los resultados son por kg |
+| Variable | Valor por defecto | Descripción |
+|---|---|---|
+| `OLCA_HOST` | `localhost` | Host del servidor IPC de openLCA, con o sin esquema (`localhost` o `http://openlca-ipc`) |
+| `OLCA_PORT` | `8080` | Puerto del servidor IPC de openLCA |
+| `LCA_COMPARE_BASE_URL` | `http://127.0.0.1:8000` | URL base del backend de LCA-Compare para enviar los resultados (en Docker, por ejemplo `http://lca-compare-backend:3000`) |
+| `IMPACT_METHOD_UUID` | `20629e27-b863-4fbe-bbc2-082d3eefd1e5` | UUID del método de impacto en openLCA (EF 3.1) |
+| `CALCULATION_AMOUNT` | `1` | Cantidad de producto, en kg, para la que se calculan los impactos: con `1`, los resultados son por kg |
 
 ## Red y acceso
 
-LCA Bridge, el servidor IPC y LCA-Compare comparten la red del proyecto (`lca-platform_default`) y se comunican por
-nombre de servicio. Ni LCA Bridge ni `openlca-ipc` publican puertos: desde fuera, el cálculo solo es accesible a
-través de la ruta `/calc` del frontend de LCA-Compare, que exige la cabecera `x-api-key`.
+- LCA Bridge envía los resultados a `POST /capture` del backend de LCA-Compare. El Nginx de LCA-Compare bloquea esa
+  ruta desde fuera (403), así que LCA Bridge tiene que llegar al backend directamente: en Docker, conectado a la red
+  del proyecto de LCA-Compare (`lca-compare_default`) y con `LCA_COMPARE_BASE_URL=http://lca-compare-backend:3000`.
+- LCA-Compare no expone el cálculo: su Nginx no tiene ninguna ruta hacia LCA Bridge. Si el cálculo debe ser accesible
+  desde fuera, el despliegue de LCA Bridge tiene que publicarlo con su propio proxy y protegerlo, por ejemplo con una
+  clave de API en la cabecera `x-api-key`, sin exponer el servidor IPC de openLCA.
 
-## Publicación y actualización
+## Publicación
 
 El workflow `.github/workflows/build.yml` del repositorio de LCA Bridge publica las imágenes `lca-bridge` y
-`openlca-ipc` en cada push a `main` (o al lanzarlo manualmente), con las etiquetas `main` y `sha-<hash>`. Una vez
-publicadas, actualiza solo estos servicios en el servidor:
-
-```bash
-cd ~/lca-platform
-docker compose pull lca-bridge openlca-ipc
-docker compose up -d lca-bridge openlca-ipc
-```
-
-:::warning
-La variable `TAG` de `deploy/compose.yaml` se aplica a todas las imágenes, incluidas `lca-bridge` y `openlca-ipc`.
-LCA Bridge solo publica la etiqueta `main` y las `sha-<hash>` de sus propios commits, así que fijar `TAG` a una
-versión de LCA-Compare (`X.Y.Z`) o a un `sha-<hash>` de LCA-Compare hace fallar el `pull` de las imágenes de
-LCA Bridge.
-:::
+`openlca-ipc` en cada push a `main` (o al lanzarlo manualmente), con las etiquetas `main` y `sha-<hash>`.
 
 ## Ejecución local con Docker Compose
 
@@ -85,20 +72,7 @@ LCA Bridge queda en el puerto 3000 y el servidor IPC en el 3333. Los resultados 
 
 ## Verificación
 
-En producción, desde fuera del servidor y desde la raíz del repositorio de LCA Bridge:
-
-```bash
-# Sin clave de API (debe devolver 401)
-curl -i -X POST http://<servidor>/calc
-
-# Cálculo con el ejemplo de entrada del repositorio de LCA Bridge
-curl -X POST http://<servidor>/calc \
-  -H "x-api-key: <CALC_API_KEY>" \
-  -H "Content-Type: application/json" \
-  -d @examples/example_in.json
-```
-
-En local:
+En local, desde la raíz del repositorio de LCA Bridge:
 
 ```bash
 # Documentación Swagger

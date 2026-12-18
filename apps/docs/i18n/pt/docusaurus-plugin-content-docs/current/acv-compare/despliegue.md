@@ -125,7 +125,7 @@ O Nginx usa um upstream com `resolve` e o DNS interno do Docker (`127.0.0.11`), 
 
 ## CI/CD
 
-O workflow `.github/workflows/build.yml` constrói e publica no GHCR as imagens `lca-compare-backend` e `lca-compare-frontend`. Antes, o job `checks` executa o lint do backend e do frontend e os testes do backend; se falharem, não é publicado nada. É executado em cada push para `main`, com as etiquetas `main` e `sha-<hash>`; em cada etiqueta git `vX.Y.Z`, com `X.Y.Z`, `X.Y` e `sha-<hash>`; e manualmente a partir do GitHub. A etiqueta `latest` não é publicada.
+O workflow `.github/workflows/build.yml` constrói e publica no GHCR as imagens `lca-compare-backend` e `lca-compare-frontend`. Antes, o job `checks` executa o lint do backend e do frontend e os testes do backend; se falharem, não é publicado nada. É executado em cada push para `main` ou `develop`, com a etiqueta do ramo e `sha-<hash>`; em cada etiqueta git `vX.Y.Z`, com `X.Y.Z`, `X.Y` e `sha-<hash>`; e manualmente a partir do GitHub. A etiqueta `latest` não é publicada.
 
 O workflow `.github/workflows/ghcr-cleanup.yml` apaga todas as segundas-feiras as imagens `sha-*` antigas de ambos os pacotes: conserva as 10 mais recentes e nunca apaga as que têm a etiqueta `main`, `develop` ou uma versão (incluindo a `1.3.0`, usada pela demo). Também apaga as imagens sem etiqueta. Quando é lançado manualmente, por omissão apenas mostra o que apagaria (*dry-run*). Se falhar por falta de permissões, atribua ao repositório a função *Admin* na configuração de cada pacote (*Package settings → Manage Actions access*).
 

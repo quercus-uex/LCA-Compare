@@ -188,8 +188,8 @@ docker compose run --rm lca-compare-backend node apps/server/dist/src/scripts/cr
 ```
 
 ### Updating
-The `Build images` workflow runs lint and the backend tests, then publishes the images on every push to `main` (tags
-`main` and `sha-<hash>`) and on every `vX.Y.Z` git tag (tags `X.Y.Z`, `X.Y` and `sha-<hash>`). Once they are
+The `Build images` workflow runs lint and the backend tests, then publishes the images on every push to `main` or
+`develop` (tags `main`/`develop` and `sha-<hash>`) and on every `vX.Y.Z` git tag (tags `X.Y.Z`, `X.Y` and `sha-<hash>`). Once they are
 published, deploy the new version (or roll back to an older one) with the same command:
 
 ```bash

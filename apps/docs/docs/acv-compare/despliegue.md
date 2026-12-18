@@ -151,8 +151,9 @@ Esta configuración requiere Nginx 1.27.3 o superior.
 
 El workflow `.github/workflows/build.yml` construye y publica en GHCR las imágenes `lca-compare-backend` y
 `lca-compare-frontend`. Antes, el job `checks` ejecuta el lint del backend y del frontend y los tests del backend; si
-fallan, no se publica nada. Se ejecuta en cada push a `main`, con las etiquetas `main` y `sha-<hash>`; en cada etiqueta
-git `vX.Y.Z`, con `X.Y.Z`, `X.Y` y `sha-<hash>`; y manualmente desde GitHub. No se publica la etiqueta `latest`.
+fallan, no se publica nada. Se ejecuta en cada push a `main` o `develop`, con la etiqueta de la rama y `sha-<hash>`;
+en cada etiqueta git `vX.Y.Z`, con `X.Y.Z`, `X.Y` y `sha-<hash>`; y manualmente desde GitHub. No se publica la
+etiqueta `latest`.
 
 El workflow `.github/workflows/ghcr-cleanup.yml` borra cada lunes las imágenes `sha-*` antiguas de ambos paquetes:
 conserva las 10 más recientes y nunca borra las que llevan `main`, `develop` o una versión (incluida la `1.3.0`, que

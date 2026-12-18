@@ -127,7 +127,7 @@ Nginx uses an upstream with `resolve` and Docker's internal DNS (`127.0.0.11`), 
 
 The `.github/workflows/build.yml` workflow builds and publishes the `lca-compare-backend` and `lca-compare-frontend` images to GHCR. Before that, the `checks` job runs the backend and frontend lint and the backend tests; if they fail, nothing is published. It runs on every push to `main`, with the `main` and `sha-<hash>` tags; on every `vX.Y.Z` git tag, with `X.Y.Z`, `X.Y`, and `sha-<hash>`; and manually from GitHub. The `latest` tag is not published.
 
-The `.github/workflows/ghcr-cleanup.yml` workflow deletes old `sha-*` images from both packages every Monday: it keeps the 10 most recent ones and never deletes those tagged `main` or a version. It also deletes untagged images. When triggered manually, by default it only shows what it would delete (*dry-run*). If it fails due to permissions, give the repository the *Admin* role in the settings of each package (*Package settings → Manage Actions access*).
+The `.github/workflows/ghcr-cleanup.yml` workflow deletes old `sha-*` images from both packages every Monday: it keeps the 10 most recent ones and never deletes those tagged `main`, `develop` or a version (including `1.3.0`, used by the demo). It also deletes untagged images. When triggered manually, by default it only shows what it would delete (*dry-run*). If it fails due to permissions, give the repository the *Admin* role in the settings of each package (*Package settings → Manage Actions access*).
 
 GitHub Actions does not connect to the server: deployment is triggered with `deploy/deploy.sh`.
 

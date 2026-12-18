@@ -155,8 +155,8 @@ fallan, no se publica nada. Se ejecuta en cada push a `main`, con las etiquetas 
 git `vX.Y.Z`, con `X.Y.Z`, `X.Y` y `sha-<hash>`; y manualmente desde GitHub. No se publica la etiqueta `latest`.
 
 El workflow `.github/workflows/ghcr-cleanup.yml` borra cada lunes las imágenes `sha-*` antiguas de ambos paquetes:
-conserva las 10 más recientes y nunca borra las que llevan `main` o una versión. También borra las imágenes sin
-etiqueta. Lanzado a mano, por defecto solo
+conserva las 10 más recientes y nunca borra las que llevan `main`, `develop` o una versión (incluida la `1.3.0`, que
+usa la demo). También borra las imágenes sin etiqueta. Lanzado a mano, por defecto solo
 muestra lo que borraría (*dry-run*). Si falla por permisos, da al repositorio el rol *Admin* en la configuración de
 cada paquete (*Package settings → Manage Actions access*).
 

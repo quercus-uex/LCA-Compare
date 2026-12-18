@@ -17,13 +17,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # Conserva las 10 imágenes sha-* más recientes y nunca borra las que llevan
-      # main o una versión (1.4, 1.4.0), aunque tengan también una etiqueta sha-*
+      # main, develop o una versión (1.3.0, que usa la demo, y cualquier X.Y o X.Y.Z:
+      # *.* casa con todo lo que tenga un punto), aunque tengan también una sha-*
       - uses: dataaxiom/ghcr-cleanup-action@v1
         with:
           packages: lca-compare-backend,lca-compare-frontend
           delete-tags: 'sha-*'
           keep-n-tagged: 10
-          exclude-tags: 'main,*.*'
+          exclude-tags: 'main,develop,1.3.0,*.*'
           delete-untagged: true
           delete-partial-images: true
           dry-run: ${{ inputs.dry-run == true }}

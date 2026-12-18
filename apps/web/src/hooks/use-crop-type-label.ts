@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { IconType } from 'react-icons';
 import { GiCherry, GiGrainBundle, GiGrapes, GiOlive, GiPeach, GiSprout, GiTomato } from 'react-icons/gi';
+import { apiFetch } from '../common/api.ts';
 
 // Valores de tipo de cultivo tal como se almacenan y viajan por la API; solo
 // se traduce la etiqueta que se muestra. El color y el icono identifican el
@@ -38,4 +40,37 @@ export const useCropTypeLabel = () => {
     const option = CROP_TYPE_BY_VALUE.get(tipo);
     return option ? t(option.labelKey) : tipo;
   };
+};
+
+// Tipos de cultivo con algún resultado: se piden una vez y sirven para toda la visita
+let tiposConResultado: Promise<string[]> | undefined;
+
+/**
+ * Opciones para elegir un tipo de cultivo: los conocidos y, tras ellos, los
+ * demás que tengan resultados (un cultivo nuevo llegado de LCA-Capture).
+ */
+export const useCropTypeOptions = (): { value: string; label: string }[] => {
+  const getCropTypeLabel = useCropTypeLabel();
+  const [otros, setOtros] = useState<string[]>([]);
+
+  useEffect(() => {
+    let vigente = true;
+    tiposConResultado ??= apiFetch<string[]>('/cultivo/tipos');
+    tiposConResultado
+      .then((tipos) => {
+        if (vigente) setOtros(tipos.filter((tipo) => !CROP_TYPE_BY_VALUE.has(tipo)));
+      })
+      .catch(() => {
+        // Sin la lista quedan los tipos conocidos; se reintenta en la siguiente visita al filtro
+        tiposConResultado = undefined;
+      });
+    return () => {
+      vigente = false;
+    };
+  }, []);
+
+  return [...CROP_TYPE_OPTIONS.map(({ value }) => value), ...otros].map((value) => ({
+    value,
+    label: getCropTypeLabel(value),
+  }));
 };

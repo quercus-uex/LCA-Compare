@@ -1,12 +1,29 @@
 import { CultivoService } from './cultivo.service';
 
 describe('CultivoService', () => {
-  let prisma: { $transaction: jest.Mock };
+  let prisma: { $transaction: jest.Mock; cultivo: { findMany: jest.Mock } };
   let service: CultivoService;
 
   beforeEach(() => {
-    prisma = { $transaction: jest.fn() };
+    prisma = { $transaction: jest.fn(), cultivo: { findMany: jest.fn() } };
     service = new CultivoService(prisma as never);
+  });
+
+  describe('findTipos', () => {
+    it('lists the crop types that have a result, whatever their name', async () => {
+      prisma.cultivo.findMany.mockResolvedValue([
+        { tipo: 'Almendro' },
+        { tipo: 'Olivo' },
+      ]);
+
+      await expect(service.findTipos()).resolves.toEqual(['Almendro', 'Olivo']);
+      expect(prisma.cultivo.findMany).toHaveBeenCalledWith({
+        where: { idResultadoImpacto: { not: null } },
+        distinct: ['tipo'],
+        select: { tipo: true },
+        orderBy: { tipo: 'asc' },
+      });
+    });
   });
 
   describe('deleteWithResultado', () => {

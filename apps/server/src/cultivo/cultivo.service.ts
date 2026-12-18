@@ -14,6 +14,21 @@ export class CultivoService {
     });
   }
 
+  /**
+   * Tipos de cultivo que tienen algún resultado de ACV, en orden alfabético.
+   * Son los que se pueden comparar, también los que llegan de LCA-Capture con
+   * un nombre que la interfaz no conoce.
+   */
+  async findTipos(): Promise<string[]> {
+    const cultivos = await this.prisma.cultivo.findMany({
+      where: { idResultadoImpacto: { not: null } },
+      distinct: ['tipo'],
+      select: { tipo: true },
+      orderBy: { tipo: 'asc' },
+    });
+    return cultivos.map((cultivo) => cultivo.tipo);
+  }
+
   async findMany(params: {
     skip?: number;
     take?: number;

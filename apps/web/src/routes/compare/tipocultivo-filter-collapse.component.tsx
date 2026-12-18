@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Select } from '../../components/ui/index.ts';
 import type { CompareFilterType } from '../../hooks/compare.hook.tsx';
-import { CROP_TYPE_OPTIONS } from '../../hooks/use-crop-type-label.ts';
+import { useCropTypeOptions } from '../../hooks/use-crop-type-label.ts';
 import { FilterCollapse } from './filter-collapse.component';
 
 export const TipocultivoFilterCollapse = (
@@ -16,6 +16,7 @@ export const TipocultivoFilterCollapse = (
 ) => {
   const [enabled, setEnabled] = useState<boolean>(false);
   const { t } = useTranslation();
+  const cropTypeOptions = useCropTypeOptions();
 
   return (
     <FilterCollapse
@@ -35,8 +36,8 @@ export const TipocultivoFilterCollapse = (
         }}
       >
         <option disabled>{t('compare.filters.selectType')}</option>
-        {CROP_TYPE_OPTIONS.map(({ value, labelKey }) => (
-          <option key={value} value={value}>{t(labelKey)}</option>
+        {cropTypeOptions.map(({ value, label }) => (
+          <option key={value} value={value}>{label}</option>
         ))}
       </Select>
     </FilterCollapse>

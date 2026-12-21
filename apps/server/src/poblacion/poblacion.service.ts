@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, HttpStatus, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma, Poblacion } from '../generated/prisma/client';
 
@@ -54,7 +54,21 @@ export class PoblacionService {
     return this.prisma.poblacion.update({ data, where });
   }
 
+  /**
+   * La clave ajena de Parcela es ON DELETE SET NULL: sin esta comprobación, las
+   * parcelas de la población se quedarían sin ella y saldrían de los filtros.
+   */
   async delete(where: Prisma.PoblacionWhereUniqueInput): Promise<Poblacion> {
+    const parcelas = await this.prisma.parcela.count({
+      where: { poblacion: where },
+    });
+    if (parcelas > 0) {
+      throw new ConflictException({
+        statusCode: HttpStatus.CONFLICT,
+        error: 'in-use',
+        message: 'No se puede eliminar la población porque tiene parcelas',
+      });
+    }
     return this.prisma.poblacion.delete({ where });
   }
 

@@ -108,8 +108,8 @@ The documentation (Spanish, English and Portuguese) is no longer in this reposit
 - [Ingest from LCA-Capture](https://lca-stack-docs.netlify.app/en/docs/lca-compare/api/ingesta-capture) and
   [ingest from LCA-Bridge v1](https://lca-stack-docs.netlify.app/en/docs/lca-compare/api/ingesta-bridge-v1) - Request and response formats
 - [Data model](https://lca-stack-docs.netlify.app/en/docs/lca-compare/modelo-de-datos) - Schema, stored result shapes and migrations
-- [Development environment](https://lca-stack-docs.netlify.app/en/docs/lca-compare/desarrollo) - Setup, scripts, tests and code rules
-- [Service deployment](https://lca-stack-docs.netlify.app/en/docs/lca-compare/despliegue) - Deployment, CI/CD, backups and restore
+- [Development environment](https://lca-stack-docs.netlify.app/en/docs/lca-compare/desarrollo) - Setup, scripts, tests, CI/CD and code rules
+- [Service deployment](https://lca-stack-docs.netlify.app/en/docs/lca-compare/despliegue) - Deployment, backups and restore
 - [Joint deployment](https://lca-stack-docs.netlify.app/en/docs/despliegue) - The three services of the stack together
 
 The screenshots of the user manual are generated from this repository with `pnpm docs:screenshots`, which writes them
@@ -240,10 +240,8 @@ published, deploy the new version (or roll back to an older one) with the same c
 DEPLOY_HOST=<user>@<server> deploy/deploy.sh X.Y.Z
 ```
 
-Database migrations already applied are not rolled back. Servers still running the old `lca-platform` project (up to
-1.4.0) need a one-time migration, described in the
-[deployment page](https://lca-stack-docs.netlify.app/en/docs/lca-compare/despliegue#migrating-from-the-lca-platform-project). Backups and restore are
-described there too.
+Database migrations already applied are not rolled back. Backups and restore are
+described in the [backups page](https://lca-stack-docs.netlify.app/en/docs/lca-compare/despliegue/copias).
 
 ## Demo instance
 `deploy/demo/` contains a self-contained, temporary LCA-Compare instance for showcasing the app: database, backend and
@@ -252,7 +250,7 @@ production and runs as a separate Compose project (`lca-compare-demo`), so it ca
 
 The demo shows version 1.3.0: `deploy/demo/compose.yaml` pins the images to that tag. Features added after it
 (organizations, consents and notifications, the ingest from LCA-Capture) are not in the demo; the
-[deployment page](https://lca-stack-docs.netlify.app/en/docs/lca-compare/despliegue#demo-instance) lists the differences.
+[demo page](https://lca-stack-docs.netlify.app/en/docs/lca-compare/despliegue/demo) lists the differences.
 
 Requirements: Docker with the Compose plugin. Copy the
 `deploy/demo/` folder to the machine (or use it from a clone of the repository) and run:

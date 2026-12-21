@@ -3,6 +3,11 @@
 ## Introduction
 LCA-Compare is a web app for visualizing and comparing the Life Cycle Assessment (LCA) of crops.
 
+It is one of the three services of the LCA stack: [LCA-Capture](https://github.com/quercus-uex/LCA-Capture) records
+the farm data, [LCA-Bridge](https://github.com/quercus-uex/LCA-Bridge) computes the LCA with openLCA, and LCA-Compare
+stores the results and compares them. It can also run on its own, fed through its ingestion API. The full
+documentation is at <https://lca-stack-docs.netlify.app/en/> (see [Documentation](#documentation)).
+
 ▶️ Watch the explanatory video: [LCA-Compare on YouTube](https://youtu.be/zB5d2SOHeCM)
 
 ## Functionality
@@ -24,9 +29,10 @@ through a documented REST API; everything outside the blue boundary is an extern
 
 The numbered markers trace the life of a result:
 
-1. Farm inputs are recorded in **LCA Capture**, and an LCA engine computes the crop LCA (in the reference deployment,
-   [LCA Bridge](https://github.com/quercus-uex/LCA-Bridge) with openLCA).
-2. The engine-independent JSON result is posted to the ingestion endpoint (`POST /capture`).
+1. Farm inputs are recorded in **LCA-Capture**, and an LCA engine computes the crop LCA (in the reference deployment,
+   [LCA-Bridge](https://github.com/quercus-uex/LCA-Bridge) with openLCA).
+2. The engine-independent JSON result is sent to an ingestion endpoint: `PUT /ingesta/capture/:exportacionId` from
+   LCA-Capture, or the legacy `POST /capture` from the LCA-Bridge API v1.
 3. The parcel polygon is resolved from the official cadastral registries (SIGPAC/Catastro in Spain, SNIC in Portugal).
 4. The result is stored in PostgreSQL/PostGIS, linked to its parcel, campaign and impact method.
 5. Users compose reference and target crop sets in the web app, and the comparison is computed on demand.
@@ -38,12 +44,17 @@ NestJS REST API. The current public controllers cover:
 - **Users** (`/usuario`) - Authenticated user's profile
 - **Plots** (`/parcela`) - The authenticated user's plots, with geospatial data
 - **Impact results** (`/resultado`) - Querying LCA results
-- **Comparator** (`/compare`) - Crop comparison and PDF report generation
+- **Comparator** (`/compare`) - Crop comparison, JSON/CSV export and PDF report generation
 - **Statistics** (`/stats`) - KPIs and aggregations for the statistics dashboard
 - **Organizations** (`/organizaciones`, `/consentimientos`, `/notificaciones`) - Organizations, per-campaign consent requests and in-app notifications
 - **Administration** (`/admin`) - CRUD for users, plots, crops, impact methods and locations, plus viewing organizations and consents
 - **Locations** (`/pais`, `/provincia`, `/poblacion`) - Territorial data lookup
-- **LCA Bridge** (`/capture`) - Receives LCA results and creates the related user, plot and crop
+- **Crop types** (`/cultivo/tipos`) - Crop types that have results, for the comparator filter
+- **Ingest from LCA-Capture** (`/ingesta/capture`, `/envios`) - Receives the results LCA-Capture sends (API key in
+  `x-api-key`, idempotent by `exportacionId`) and serves the stable link to each submission
+- **Legacy ingest from LCA-Bridge v1** (`/capture`) - Receives LCA results from the LCA-Bridge API v1 and creates the
+  related user, plot and crop; production and water use arrive in t/ha and m³/ha and are converted to totals with the
+  plot area. It has no authentication and is only reachable inside the Docker network
 
 The backend's OpenAPI documentation is available at `/docs` when accessing the server directly, or at `/api/docs` through the frontend proxy.
 
@@ -82,15 +93,31 @@ The technologies used to build the web app are listed below:
 To locate plots, the public APIs of SIGPAC and Catastro (Spain) and the SNIC predial cadastre of DGT (Portugal) have been integrated. This allows storing the polygon that represents each plot for later use in the comparator.
 
 The system also communicates with:
-- **LCA Bridge** for life cycle assessment calculations
-- **OpenRouter** for AI-assisted capabilities
+- **LCA-Capture** and **LCA-Bridge**, which send it the LCA results (LCA-Compare never calls them)
+- **OpenRouter** for AI-assisted capabilities (optional)
+- An **SMTP** server for the welcome email to new users and the organization notices (optional)
 
-### Documentation
-The user documentation (Spanish, English and Portuguese) lives in the
+## Documentation
+The documentation (Spanish, English and Portuguese) is no longer in this repository. It lives in the
 [lca-stack](https://github.com/quercus-uex/lca-stack) repository and is published at
-<https://lca-stack-docs.netlify.app>.
+<https://lca-stack-docs.netlify.app/en/>. The LCA-Compare pages are:
+
+- [Introduction](https://lca-stack-docs.netlify.app/en/docs/lca-compare/introduccion) - Features, roles, architecture and technology stack
+- [User manual](https://lca-stack-docs.netlify.app/en/docs/lca-compare/uso) - Plots, comparator, statistics, organizations and administration
+- [API overview](https://lca-stack-docs.netlify.app/en/docs/lca-compare/api/vision-general) - Authentication, errors and the full endpoint list
+- [Ingest from LCA-Capture](https://lca-stack-docs.netlify.app/en/docs/lca-compare/api/ingesta-capture) and
+  [ingest from LCA-Bridge v1](https://lca-stack-docs.netlify.app/en/docs/lca-compare/api/ingesta-bridge-v1) - Request and response formats
+- [Data model](https://lca-stack-docs.netlify.app/en/docs/lca-compare/modelo-de-datos) - Schema, stored result shapes and migrations
+- [Development environment](https://lca-stack-docs.netlify.app/en/docs/lca-compare/desarrollo) - Setup, scripts, tests and code rules
+- [Service deployment](https://lca-stack-docs.netlify.app/en/docs/lca-compare/despliegue) - Deployment, CI/CD, backups and restore
+- [Joint deployment](https://lca-stack-docs.netlify.app/en/docs/despliegue) - The three services of the stack together
+
+The screenshots of the user manual are generated from this repository with `pnpm docs:screenshots`, which writes them
+to `../lca-stack/docs` (`DOCS_DIR` to change it); see the development page for its requirements.
 
 ## Environment variables
+Both tables are also explained in the [development](https://lca-stack-docs.netlify.app/en/docs/lca-compare/desarrollo) and
+[deployment](https://lca-stack-docs.netlify.app/en/docs/lca-compare/despliegue) pages.
 
 ### Development
 The local backend reads its variables from `.env` (see `.env.example`):
@@ -133,6 +160,9 @@ built from `DB_USER` and `DB_PASSWORD`.
 | `BACKUP_S3_ACCESS_KEY_ID` / `BACKUP_S3_SECRET_ACCESS_KEY` | IAM credentials for uploading backups to S3 |
 
 ## Development
+Requirements: Node.js 22, pnpm 12 (the exact version is pinned in `packageManager` in `package.json`) and Docker with
+the Compose plugin for the database.
+
 ```bash
 cp .env.example .env   # then adjust the values
 pnpm install
@@ -142,16 +172,30 @@ pnpm server:prisma:generate
 docker compose up -d db
 pnpm server:prisma:migrate:deploy   # creates the schema and loads the initial data
 
-pnpm server:dev
-pnpm web:dev
+pnpm server:dev   # API on the port set in PORT (8000 in .env.example)
+pnpm web:dev      # Vite dev server; it proxies /api to http://localhost:8000
 ```
 
 Schema changes are made through migrations (`pnpm server:prisma:migrate:dev`), never with `prisma db push`.
 
+Tests and checks (only the backend has tests):
+
+```bash
+pnpm server:test   # backend unit tests (Jest)
+pnpm server:lint   # ESLint on the backend, with --fix
+pnpm web:lint      # ESLint on the frontend
+pnpm build         # builds common, server and web
+```
+
+More detail (creating an administrator, all scripts, code rules) in the
+[development page](https://lca-stack-docs.netlify.app/en/docs/lca-compare/desarrollo).
+
 ## Deployment
 LCA-Compare is deployed with `deploy/compose.yaml` and the backup script `deploy/backup.sh`, using the public images
-published on GHCR (`ghcr.io/quercus-uex/lca-compare-backend` and `lca-compare-frontend`). LCA Bridge, the openLCA IPC
-server and LCA-Capture are deployed separately.
+published on GHCR (`ghcr.io/quercus-uex/lca-compare-backend` and `lca-compare-frontend`). LCA-Bridge, the openLCA IPC
+server and LCA-Capture are deployed separately. To deploy the three services together, use the joint deployment in the
+`deploy/` folder of [lca-stack](https://github.com/quercus-uex/lca-stack), described in the
+[deployment section](https://lca-stack-docs.netlify.app/en/docs/despliegue) of the documentation.
 
 Requirements: Docker with the Compose plugin on the server, and SSH access to it from a clone of this repository.
 
@@ -197,12 +241,18 @@ DEPLOY_HOST=<user>@<server> deploy/deploy.sh X.Y.Z
 ```
 
 Database migrations already applied are not rolled back. Servers still running the old `lca-platform` project (up to
-1.4.0) need a one-time migration, described in the deployment docs.
+1.4.0) need a one-time migration, described in the
+[deployment page](https://lca-stack-docs.netlify.app/en/docs/lca-compare/despliegue#migrating-from-the-lca-platform-project). Backups and restore are
+described there too.
 
 ## Demo instance
 `deploy/demo/` contains a self-contained, temporary LCA-Compare instance for showcasing the app: database, backend and
-frontend only (no LCA Bridge, openLCA or backups), populated with synthetic data. It uses the same GHCR images as
+frontend only (no LCA-Bridge, openLCA or backups), populated with synthetic data. It uses the same GHCR images as
 production and runs as a separate Compose project (`lca-compare-demo`), so it can live next to the production stack.
+
+The demo shows version 1.3.0: `deploy/demo/compose.yaml` pins the images to that tag. Features added after it
+(organizations, consents and notifications, the ingest from LCA-Capture) are not in the demo; the
+[deployment page](https://lca-stack-docs.netlify.app/en/docs/lca-compare/despliegue#demo-instance) lists the differences.
 
 Requirements: Docker with the Compose plugin. Copy the
 `deploy/demo/` folder to the machine (or use it from a clone of the repository) and run:
@@ -254,12 +304,17 @@ By default the web app is mapped to port 80. The API is available under the `/ap
 - `GET /parcela/:id` - Plot with geometry
 - `GET /resultado/:id` - LCA result
 - `POST /compare` - Compare crops
+- `POST /compare/export` - Export the comparison to JSON or CSV
 - `POST /compare/report` - Generate the comparison report
 - `GET /stats/global` - Global statistics
 - `GET /organizaciones` - Organizations the user manages or belongs to
 - `GET /notificaciones` - Pending consent requests and notices
-- `POST /capture` - Ingest results from LCA Bridge
+- `PUT /ingesta/capture/:exportacionId` - Ingest a result sent by LCA-Capture (API key in `x-api-key`)
+- `GET /envios/:exportacionId` - Stable link to a submission from LCA-Capture
+- `POST /capture` - Legacy ingest from the LCA-Bridge API v1 (Docker network only; Nginx answers 403 to `/api/capture`)
 - `GET /api/docs` - Swagger documentation through the frontend proxy
+
+The full list, with the access level of each endpoint, is in the [API overview](https://lca-stack-docs.netlify.app/en/docs/lca-compare/api/vision-general).
 
 ## Project structure
 ```
@@ -273,7 +328,9 @@ By default the web app is mapped to port 80. The API is available under the `/ap
 │   └── common/             # DTOs, types and constants shared via subpath exports
 ├── deploy/                 # Production compose.yaml, backup.sh, deploy.sh and .env.example
 │   └── demo/               # Temporary demo instance (compose.yaml and demo.sh)
+├── examples/               # Example body for the legacy ingest (`POST /capture`)
 ├── utils/                  # Development tools (`pnpm screenshots`, `pnpm docs:screenshots` for lca-stack)
+├── .github/workflows/      # Image build and GHCR clean-up workflows
 ├── pnpm-workspace.yaml     # pnpm workspace
 ├── turbo.json              # Turborepo pipeline
 └── docker-compose.yaml     # Development database

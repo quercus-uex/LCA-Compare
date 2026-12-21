@@ -352,10 +352,11 @@ describe('CaptureService', () => {
     const idResultadoImpacto = 'ri1';
     const mCultivo = {
       fecha_inicio_campania: 20250901,
-      produccion: 1200,
+      // t/ha y m³/ha, como los envía la API v1 de LCA-Bridge
+      produccion: 8,
       tipo: 'trigo',
       ciclo: 1,
-      superficie_cultivada: 5.2,
+      superficie_cultivada: 5,
       consumo_agua: 300,
     } as any;
 
@@ -389,13 +390,13 @@ describe('CaptureService', () => {
         },
       });
       expect(cultivoService.create).toHaveBeenCalledWith({
-        produccion: 1200,
+        produccion: 40000,
         tipo: 'trigo',
         ciclo: 1,
         fechaInicioCampania: new Date(Date.UTC(2025, 8, 1)),
         parcela: { connect: { id: 'p1' } },
-        superficieCultivada: 5.2,
-        consumoAgua: 300,
+        superficieCultivada: 5,
+        consumoAgua: 1500,
         resultadoImpacto: { connect: { id: 'ri1' } },
       });
     });
@@ -416,11 +417,11 @@ describe('CaptureService', () => {
       expect(cultivoService.update).toHaveBeenCalledWith({
         where: { id: 'c1' },
         data: {
-          produccion: 1200,
+          produccion: 40000,
           tipo: 'trigo',
           ciclo: 1,
-          superficieCultivada: 5.2,
-          consumoAgua: 300,
+          superficieCultivada: 5,
+          consumoAgua: 1500,
           resultadoImpacto: { connect: { id: 'ri1' } },
         },
       });
@@ -428,6 +429,20 @@ describe('CaptureService', () => {
         id: 'old-ri',
       });
       expect(cultivoService.create).not.toHaveBeenCalled();
+    });
+
+    it('stores a null water consumption when the v1 payload does not know it', async () => {
+      cultivoService.findOne.mockResolvedValue(null);
+      cultivoService.create.mockResolvedValue({ id: 'c1' } as never);
+
+      await service.checkCultivo(idParcela, idResultadoImpacto, {
+        ...mCultivo,
+        consumo_agua: null,
+      });
+
+      expect(cultivoService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ produccion: 40000, consumoAgua: null }),
+      );
     });
 
     it('does not try to delete a previous impact result when the existing crop had none', async () => {

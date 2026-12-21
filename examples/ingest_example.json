@@ -16,8 +16,8 @@
       "id": 342,
       "tipo": "Tomate",
       "superficie_cultivada": 12.5,
-      "produccion": 1125000,
-      "consumo_agua": 75000,
+      "produccion": 90,
+      "consumo_agua": 6000,
       "fecha_inicio_campania": 20250415,
       "fecha_fin_campania": 20250905,
       "ciclo": 143

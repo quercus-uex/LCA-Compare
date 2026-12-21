@@ -9,6 +9,7 @@ import {
   IsPositive,
   IsString,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -68,13 +69,16 @@ class MetadatosCultivoDto {
   @IsPositive()
   superficie_cultivada: number;
 
+  /** Producción en t/ha, como la envía la API v1 de LCA-Bridge. */
   @IsNumber()
   @IsPositive()
   produccion: number;
 
+  /** Consumo de agua en m³/ha; `null` si no se conoce. */
+  @ValidateIf((o: MetadatosCultivoDto) => o.consumo_agua !== null)
   @IsNumber()
   @Min(0)
-  consumo_agua: number;
+  consumo_agua: number | null;
 
   @IsInt()
   @IsNotEmpty()

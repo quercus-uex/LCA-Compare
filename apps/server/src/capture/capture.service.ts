@@ -161,12 +161,19 @@ export class CaptureService {
       },
     });
 
+    // La API v1 de LCA-Bridge envía la producción en t/ha y el agua en m³/ha;
+    // `Cultivo` guarda los totales de la campaña, en kg y m³, igual que la
+    // ingesta de LCA-Capture (ingesta.conversion.ts)
+    const superficie = mCultivo.superficie_cultivada;
     const datosCultivo = {
-      produccion: mCultivo.produccion,
+      produccion: mCultivo.produccion * 1000 * superficie,
       tipo: mCultivo.tipo,
       ciclo: mCultivo.ciclo,
-      superficieCultivada: mCultivo.superficie_cultivada,
-      consumoAgua: mCultivo.consumo_agua,
+      superficieCultivada: superficie,
+      consumoAgua:
+        mCultivo.consumo_agua === null
+          ? null
+          : mCultivo.consumo_agua * superficie,
       resultadoImpacto: { connect: { id: idResultadoImpacto } },
     };
 

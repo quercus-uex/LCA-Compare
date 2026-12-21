@@ -112,4 +112,23 @@ describe('CaptureInputDto', () => {
 
     expect(validateSync(plainToInstance(CaptureInputDto, payload))).toEqual([]);
   });
+
+  it('accepts an unknown water consumption (null), as LCA-Bridge v1 sends it', () => {
+    const payload = validPayload();
+    (
+      payload.metadatos.cultivo as { consumo_agua: number | null }
+    ).consumo_agua = null;
+
+    expect(validateSync(plainToInstance(CaptureInputDto, payload))).toEqual([]);
+  });
+
+  it('rejects a payload without consumo_agua', () => {
+    const payload = validPayload();
+    delete (payload.metadatos.cultivo as { consumo_agua?: number })
+      .consumo_agua;
+
+    expect(validateSync(plainToInstance(CaptureInputDto, payload))).not.toEqual(
+      [],
+    );
+  });
 });

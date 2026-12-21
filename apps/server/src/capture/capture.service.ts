@@ -119,7 +119,7 @@ export class CaptureService {
       const passwordHash = await hashPassword(password);
       usuario = await this.usuarioService.create({
         nombre: mUsuario.nombre,
-        apellidos: `${mUsuario.apellidos}`,
+        apellidos: mUsuario.apellidos ?? '',
         email: mUsuario.email,
         passwordHash,
         rol: 'usuario',

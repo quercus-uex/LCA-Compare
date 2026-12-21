@@ -140,6 +140,17 @@ describe('CaptureService', () => {
       );
     });
 
+    it('stores empty apellidos when the v1 payload does not include them', async () => {
+      usuarioService.findOnePublic.mockResolvedValue(null);
+      usuarioService.create.mockResolvedValue({ id: 'u4' } as any);
+
+      await service.checkUsuario({ ...mUsuario, apellidos: undefined });
+
+      expect(usuarioService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ apellidos: '' }),
+      );
+    });
+
     it('still returns the created user and logs when the new-user mail fails', async () => {
       usuarioService.findOnePublic.mockResolvedValue(null);
       const created = { id: 'u3', email: 'ana@example.com' } as any;

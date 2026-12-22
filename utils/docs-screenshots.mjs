@@ -19,6 +19,14 @@
 //   SHOTS_WEB_URL (http://localhost:5173) y SHOTS_API_URL (http://localhost:8000)
 //   cambian dónde están la web y la API.
 //
+// Las capturas de los envíos de LCA-Capture son opcionales y se omiten si falta su
+// variable. Las dos llevan el `exportacionId` de un envío que la cuenta pueda ver:
+//
+//   SHOTS_ENVIO_ETAPAS_LIBRES  envío vigente cuyo resultado tiene etapas libres
+//                              (`parcela_etapas_libres`)
+//   SHOTS_ENVIO_SUSTITUIDO     envío al que ha sustituido otro posterior de la misma
+//                              parcela y campaña (`envio_sustituido`)
+//
 // Revisa las imágenes antes de publicarlas: muestran los datos de la cuenta usada.
 
 import { execFileSync } from 'node:child_process';
@@ -113,6 +121,24 @@ const SHOTS = [
     },
   },
   {
+    id: 'parcelas_vista_tabla',
+    path: () => '/parcelas?vista=tabla',
+    viewport: { width: 1280, height: 560 },
+    prepare: async (page) => {
+      await mark(page.getByRole('group', { name: 'Vista' }), 1);
+      await mark(page.getByRole('table').getByRole('row').nth(1), 2);
+    },
+  },
+  {
+    id: 'parcelas_vista_mapa',
+    path: () => '/parcelas?vista=mapa',
+    viewport: { width: 1280, height: 800 },
+    fullPage: true,
+    prepare: async (page) => {
+      await mark(page.getByRole('group', { name: 'Vista' }), 1);
+    },
+  },
+  {
     id: 'parcela_ejemplo',
     path: (d) => d.parcela && `/parcelas/${d.parcela}`,
     viewport: DESKTOP,
@@ -133,6 +159,30 @@ const SHOTS = [
       await mark(page.getByRole('button', { name: 'Exportar' }), 1);
       await mark(page.getByRole('columnheader', { name: 'Total' }), 2);
       await mark(page.getByRole('columnheader', { name: 'Reparto por etapa' }), 3);
+    },
+  },
+  // Resultado enviado desde LCA-Capture: las etapas son las del modelo de su cultivo
+  {
+    id: 'parcela_etapas_libres',
+    path: (d) => d.envioEtapasLibres && `/envios/${d.envioEtapasLibres}`,
+    viewport: WIDE,
+    fullPage: true,
+    prepare: async (page) => {
+      const fixed = /^(Categoría|Total|Unidad|Reparto por etapa)$/;
+      await mark(page.getByRole('list', { name: 'Reparto por etapa' }), 1, { pad: 6 });
+      await mark(page.getByRole('columnheader').filter({ hasNotText: fixed }), 2, { at: 'bottom-left' });
+    },
+  },
+  // El enlace de un envío sustituido abre el resultado vigente de su campaña, con un aviso
+  {
+    id: 'envio_sustituido',
+    path: (d) => d.envioSustituido && `/envios/${d.envioSustituido}`,
+    viewport: { width: 1280, height: 700 },
+    prepare: async (page) => {
+      const notice = page.getByText(/^El resultado de este envío se ha sustituido/);
+      if (!(await notice.count())) throw new Error('el envío indicado no está sustituido (o la cuenta no puede verlo)');
+      // El aviso entero (icono y texto), no solo su texto
+      await mark(notice.locator('xpath=../..'));
     },
   },
   // --- Comparador ---
@@ -400,6 +450,19 @@ async function shootReport(page, file) {
   }
 }
 
+/** Espera a que los mapas (Leaflet) de la página terminen de cargar sus teselas */
+async function waitForMapTiles(page) {
+  if (!(await page.locator('.leaflet-container').count())) return;
+  await page
+    .waitForFunction(() => {
+      const tiles = [...document.querySelectorAll('.leaflet-container img.leaflet-tile')];
+      return tiles.length > 0 && tiles.every((tile) => tile.complete && tile.classList.contains('leaflet-tile-loaded'));
+    }, undefined, { timeout: 20_000 })
+    .catch(() => console.warn('  · un mapa no ha terminado de cargar sus teselas'));
+  // Las teselas aparecen con un fundido
+  await page.waitForTimeout(400);
+}
+
 async function shootErDiagram(page, file) {
   await page.setViewportSize({ width: 1800, height: 1400 });
   await page.goto(pathToFileURL(join(ROOT, 'utils/docs-er.html')).href);
@@ -446,7 +509,12 @@ async function sampleOrganizacion(token) {
 }
 
 const token = await login();
-const ids = { ...(await sampleIds(token)), organizacion: await sampleOrganizacion(token) };
+const ids = {
+  ...(await sampleIds(token)),
+  organizacion: await sampleOrganizacion(token),
+  envioEtapasLibres: process.env.SHOTS_ENVIO_ETAPAS_LIBRES,
+  envioSustituido: process.env.SHOTS_ENVIO_SUSTITUIDO,
+};
 const browser = await chromium.launch();
 let failed = 0;
 try {
@@ -475,6 +543,7 @@ try {
         await page.waitForLoadState('networkidle');
         // Gráficas, mapas y esqueletos terminan de pintarse después de la última petición
         await page.waitForTimeout(1500);
+        await waitForMapTiles(page);
         if (shot.prepare) {
           await shot.prepare(page);
           await page.waitForTimeout(500);

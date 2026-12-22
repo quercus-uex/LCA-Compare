@@ -88,7 +88,7 @@
     <li><span>tipo</span><span>text</span></li>
     <li><span>superficieCultivada</span><span>float</span></li>
     <li><span>produccion</span><span>float</span></li>
-    <li><span>consumoAgua</span><span>float</span></li>
+    <li><span>consumoAgua</span><span>float?</span></li>
     <li><span>ciclo</span><span>int</span></li>
     <li><span class="f">idParcela</span><span>uuid</span></li>
     <li><span class="f">idResultadoImpacto</span><span>uuid?</span></li></ul></div>
@@ -96,6 +96,7 @@
   <div class="t" id="ResultadoImpacto" style="grid-column:4;grid-row:2"><h3>ResultadoImpacto</h3><ul>
     <li><span class="k">id</span><span>uuid</span></li>
     <li><span>datos</span><span>json</span></li>
+    <li><span>versionDatos</span><span>int</span></li>
     <li><span class="f">idImpacto</span><span>text</span></li></ul></div>
 
   <div class="t" id="MetodoImpacto" style="grid-column:5;grid-row:2"><h3>MetodoImpacto</h3><ul>
@@ -109,6 +110,20 @@
     <li><span>datos</span><span>json</span></li>
     <li><span>leida</span><span>bool</span></li>
     <li><span>fechaCreacion</span><span>timestamp</span></li></ul></div>
+
+  <div class="t" id="EnvioCapture" style="grid-column:4;grid-row:3"><h3>EnvioCapture</h3><ul>
+    <li><span class="k">id</span><span>uuid</span></li>
+    <li><span class="u">exportacionId</span><span>text</span></li>
+    <li><span>encuestaId</span><span>text</span></li>
+    <li><span>encuestaRevision</span><span>int</span></li>
+    <li><span>plantillaCultivo</span><span>text</span></li>
+    <li><span>plantillaRevision</span><span>int</span></li>
+    <li><span>plantillaHuella</span><span>text</span></li>
+    <li><span>huellaCuerpo</span><span>text</span></li>
+    <li><span>cuentaCreada</span><span>bool</span></li>
+    <li><span class="f">idCultivo</span><span>uuid</span></li>
+    <li><span class="f">idResultadoImpacto</span><span>uuid?</span></li>
+    <li><span>fechaRecepcion</span><span>timestamp</span></li></ul></div>
 </div>
 <script>
   // [origen (lado 1), destino (lado N), cardinalidad origen, cardinalidad destino, etiqueta]
@@ -122,6 +137,8 @@
     ['Parcela', 'Cultivo', '1', 'N', 'campañas'],
     ['Cultivo', 'ResultadoImpacto', '1', '0..1', ''],
     ['MetodoImpacto', 'ResultadoImpacto', '1', 'N', ''],
+    ['Cultivo', 'EnvioCapture', '1', 'N', 'envíos'],
+    ['ResultadoImpacto', 'EnvioCapture', '0..1', '0..1', ''],
     ['Provincia', 'Poblacion', '1', 'N', ''],
     ['Pais', 'Provincia', '1', 'N', ''],
   ];
